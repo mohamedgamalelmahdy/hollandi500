@@ -1,5 +1,5 @@
 
-const DATA = window.__DATA__; DATA.w5k = (window.__W5K__||[]).reduce((a,b)=>a.concat(b),[]);
+const DATA = window.__DATA__; DATA.w5k = (window.__W5K__||[]).reduce((a,b)=>a.concat(b),[]); DATA.chapters = (window.__CH__||[]).reduce((a,b)=>a.concat(b),[]);
 const LS = 'hollandi500.v2';
 const LEVELS = DATA.levels;
 const ALL = [];
