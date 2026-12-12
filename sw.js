@@ -1,4 +1,4 @@
-const C='hollandi500-v8';
+const C='hollandi500-v9';
 const ASSETS=['./','./index.html','./app.js','./data.js','./manifest.webmanifest','./icon.svg'];
 self.addEventListener('install',e=>{
   self.skipWaiting();
@@ -10,20 +10,25 @@ self.addEventListener('activate',e=>{
 self.addEventListener('fetch',e=>{
   const req=e.request;
   if(req.method!=='GET') return;
-  const isNav = req.mode==='navigate';
-  if(isNav){
-    e.respondWith(
-      fetch(req).then(res=>{
-        if(res && res.status===200){ const cp=res.clone(); caches.open(C).then(c=>c.put('./index.html',cp)); }
-        return res;
-      }).catch(()=>caches.match('./index.html').then(r=>r||caches.match('./')))
-    );
+  const url=new URL(req.url);
+  const same=url.origin===location.origin;
+  if(req.mode==='navigate'){
+    e.respondWith(fetch(req).then(res=>{
+      if(res&&res.status===200){const cp=res.clone();caches.open(C).then(c=>c.put('./index.html',cp));}
+      return res;
+    }).catch(()=>caches.match('./index.html').then(r=>r||caches.match('./'))));
     return;
   }
-  e.respondWith(
-    caches.match(req).then(hit=>hit||fetch(req).then(res=>{
-      if(res && res.status===200 && res.type==='basic'){ const cp=res.clone(); caches.open(C).then(c=>c.put(req,cp)); }
+  // code + data: network first so new content shows up, cache as offline fallback
+  if(same && /\.(js|json|webmanifest)$/.test(url.pathname)){
+    e.respondWith(fetch(req).then(res=>{
+      if(res&&res.status===200){const cp=res.clone();caches.open(C).then(c=>c.put(req,cp));}
       return res;
-    }).catch(()=>caches.match('./index.html')))
-  );
+    }).catch(()=>caches.match(req)));
+    return;
+  }
+  e.respondWith(caches.match(req).then(hit=>hit||fetch(req).then(res=>{
+    if(res&&res.status===200&&res.type==='basic'){const cp=res.clone();caches.open(C).then(c=>c.put(req,cp));}
+    return res;
+  }).catch(()=>caches.match('./index.html'))));
 });
