@@ -1,4 +1,5 @@
-const DATA = window.__DATA__;
+
+const DATA = window.__DATA__; DATA.w5k = window.__W5K__||[];
 const LS = 'hollandi500.v2';
 const LEVELS = DATA.levels;
 const ALL = [];
