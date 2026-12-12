@@ -1,0 +1,576 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1E2A38">
+<title>هولندي ٥٠٠ · المستوى الأول</title>
+<meta name="description" content="تطبيق تعلم ٥٠٠ كلمة هولندية بالنطق العربي والمعنى والصورة، مع بطاقات واختبارات ومحادثات وقواعد. إعداد: الباشمهندس محمد المهدي.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23E8734A'/%3E%3Ctext x='32' y='44' font-size='34' text-anchor='middle' fill='white' font-family='sans-serif'%3EN%3C/text%3E%3C/svg%3E">
+<style>
+:root{
+  --orange:#E8734A; --orange-d:#C95B33; --ink:#1E2A38; --ink-2:#3A4A5C;
+  --cream:#FFF7EF; --card:#FFFFFF; --line:#EFE2D6; --muted:#8A7A6D;
+  --ok:#3E9C6B; --bad:#D2553F; --shadow:0 10px 30px rgba(30,42,56,.10);
+  --shadow-sm:0 4px 14px rgba(30,42,56,.08); --r:20px;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0}
+body{
+  font-family:"SF Arabic","Geeza Pro","Segoe UI",Tahoma,"Noto Naskh Arabic",sans-serif;
+  background:var(--cream); color:var(--ink); line-height:1.55;
+  padding-bottom:calc(76px + env(safe-area-inset-bottom));
+  background-image:radial-gradient(1200px 500px at 100% -10%, #FFE9DA 0%, transparent 60%),radial-gradient(900px 400px at -10% 10%, #EAF3FF 0%, transparent 55%);
+  background-attachment:fixed;
+}
+h1,h2,h3,h4{margin:0;font-weight:800;letter-spacing:-.2px}
+a{color:inherit;text-decoration:none}
+button{font-family:inherit;cursor:pointer;border:0;background:none;color:inherit}
+.nl{direction:ltr;unicode-bidi:isolate;font-family:"Avenir Next","Trebuchet MS",Verdana,sans-serif;letter-spacing:.2px}
+.wrap{max-width:640px;margin:0 auto;padding:0 16px}
+.appbar{position:sticky;top:0;z-index:20;backdrop-filter:blur(14px);background:rgba(255,247,239,.86);border-bottom:1px solid rgba(239,226,214,.9)}
+.appbar .wrap{display:flex;align-items:center;gap:10px;height:58px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:900}
+.logo{width:36px;height:36px;border-radius:12px;background:linear-gradient(145deg,var(--orange),#F2A15E);display:grid;place-items:center;color:#fff;font-weight:900;box-shadow:var(--shadow-sm);font-size:18px}
+.brand small{display:block;font-weight:600;font-size:11px;color:var(--muted);letter-spacing:0}
+.iconbtn{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;background:#fff;border:1px solid var(--line);box-shadow:var(--shadow-sm);font-size:17px}
+.spacer{flex:1}
+.hero{margin-top:14px;border-radius:26px;padding:18px;color:#fff;position:relative;overflow:hidden;
+  background:linear-gradient(150deg,#22303F 0%,#2E4152 55%,#3C5570 100%);box-shadow:var(--shadow)}
+.hero:after{content:"";position:absolute;inset:auto -40px -70px auto;width:220px;height:220px;border-radius:50%;background:radial-gradient(circle at 30% 30%,rgba(232,115,74,.55),transparent 65%)}
+.hero-top{display:flex;gap:14px;align-items:center;position:relative;z-index:1}
+.ring{width:92px;height:92px;flex:0 0 auto;position:relative}
+.ring svg{transform:rotate(-90deg)}
+.ring .val{position:absolute;inset:0;display:grid;place-items:center;text-align:center;line-height:1.05}
+.ring .val b{font-size:20px}
+.ring .val span{font-size:9px;opacity:.75;display:block}
+.hero h2{font-size:19px;margin-bottom:4px}
+.hero p{margin:0;font-size:12.5px;opacity:.85}
+.hero .cta{margin-top:14px;display:flex;gap:8px;position:relative;z-index:1}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:11px 16px;border-radius:14px;font-weight:800;font-size:14px;transition:transform .12s ease,box-shadow .2s}
+.btn:active{transform:scale(.97)}
+.btn-p{background:linear-gradient(145deg,var(--orange),#F09A5F);color:#fff;box-shadow:0 8px 20px rgba(232,115,74,.35)}
+.btn-g{background:rgba(255,255,255,.14);color:#fff;border:1px solid rgba(255,255,255,.22)}
+.btn-o{background:#fff;border:1px solid var(--line);color:var(--ink);box-shadow:var(--shadow-sm)}
+.credit{margin-top:14px;font-size:11.5px;opacity:.8;display:flex;align-items:center;gap:6px;position:relative;z-index:1}
+.credit b{font-weight:800;opacity:1}
+.sect{margin:22px 0 10px;display:flex;align-items:baseline;gap:8px}
+.sect h3{font-size:16px}
+.sect span{font-size:12px;color:var(--muted)}
+.tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.tile{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:12px 6px;text-align:center;box-shadow:var(--shadow-sm);transition:transform .12s}
+.tile:active{transform:scale(.96)}
+.tile .e{font-size:22px;display:block;margin-bottom:4px}
+.tile .t{font-size:11.5px;font-weight:700;color:var(--ink-2)}
+.chapters{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:26px}
+.ch{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:14px 12px;position:relative;overflow:hidden;box-shadow:var(--shadow-sm);transition:transform .12s}
+.ch:active{transform:scale(.97)}
+.ch:before{content:"";position:absolute;inset:0 0 auto auto;width:100%;height:5px;background:var(--ac)}
+.ch .top{display:flex;align-items:center;gap:8px;margin:6px 0 2px}
+.ch .e{width:34px;height:34px;border-radius:11px;display:grid;place-items:center;font-size:18px;background:#FFF3E9;background:color-mix(in srgb,var(--ac) 16%,#fff)}
+.ch h4{font-size:13.5px;line-height:1.3}
+.ch .n{font-size:10.5px;color:var(--muted);margin-top:2px}
+.bar{height:6px;border-radius:99px;background:#F1E7DC;margin-top:10px;overflow:hidden}
+.bar i{display:block;height:100%;border-radius:99px;background:var(--ac);width:0;transition:width .5s ease}
+.back{display:flex;align-items:center;gap:8px;margin:16px 0 10px;color:var(--muted);font-size:13px;font-weight:700}
+.chhead{border-radius:24px;padding:18px;color:#fff;position:relative;overflow:hidden;box-shadow:var(--shadow);background:var(--ac);background:linear-gradient(150deg,var(--ac),#22303F)}
+.chhead .e{font-size:30px}
+.chhead h2{font-size:20px;margin:6px 0 2px}
+.chhead p{margin:0;font-size:12.5px;opacity:.9}
+.chhead .row{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}
+.chhead .row .btn{background:rgba(255,255,255,.18);color:#fff;border:1px solid rgba(255,255,255,.25);padding:9px 13px;font-size:13px}
+.chhead .row .btn.on{background:#fff;color:var(--ac)}
+.list{margin:14px 0 24px;display:flex;flex-direction:column;gap:8px}
+.w{display:flex;align-items:center;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:11px 12px;box-shadow:var(--shadow-sm)}
+.w .em{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;font-size:22px;background:#FFF3E9;flex:0 0 auto}
+.w .mid{flex:1;min-width:0}
+.w .nl{font-size:15px;font-weight:800}
+.w .ar{font-size:12.5px;color:var(--ink-2)}
+.w .pr{font-size:11.5px;color:var(--muted)}
+.w .act{display:flex;gap:6px;align-items:center}
+.mini{width:34px;height:34px;border-radius:11px;display:grid;place-items:center;background:#F7EFE7;font-size:15px;border:1px solid var(--line)}
+.mini.on{background:#E9F7EF;border-color:#BFE6CF;color:var(--ok)}
+.card-stage{perspective:1400px;margin:18px 0}
+.flip{position:relative;width:100%;min-height:340px;transform-style:preserve-3d;transition:transform .55s cubic-bezier(.4,.1,.2,1)}
+.flip.back{transform:rotateY(180deg)}
+.face{position:absolute;inset:0;backface-visibility:hidden;border-radius:26px;background:var(--card);border:1px solid var(--line);box-shadow:var(--shadow);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:24px;text-align:center;overflow:hidden}
+.face:before{content:"";position:absolute;inset:0 0 auto 0;height:6px;background:linear-gradient(90deg,var(--orange),#F2A15E)}
+.face .em{font-size:64px;line-height:1}
+.face .nl{font-size:30px;font-weight:900}
+.face .pr{font-size:17px;color:var(--muted)}
+.face .ar{font-size:24px;font-weight:800}
+.face .hint{font-size:12px;color:var(--muted);position:absolute;bottom:14px}
+.face.two{transform:rotateY(180deg)}
+.face.two:before{background:linear-gradient(90deg,#3E9C6B,#8ED0A9)}
+.cardbar{display:flex;gap:10px;align-items:center;justify-content:center;margin:6px 0 4px}
+.cbtn{flex:1;padding:14px;border-radius:16px;font-weight:800;font-size:14px;border:1px solid var(--line);background:#fff;box-shadow:var(--shadow-sm)}
+.cbtn.good{background:#E9F7EF;border-color:#BFE6CF;color:#24714A}
+.cbtn.again{background:#FFF1EC;border-color:#F6CDBC;color:#A9442A}
+.count{font-size:12px;color:var(--muted);text-align:center;margin-bottom:2px}
+.opt{display:block;width:100%;text-align:right;background:#fff;border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:9px;font-size:15px;font-weight:700;box-shadow:var(--shadow-sm);transition:transform .1s}
+.opt:active{transform:scale(.99)}
+.opt.correct{background:#E9F7EF;border-color:#8ED0A9}
+.opt.wrong{background:#FDECE8;border-color:#F0B7A6}
+.qhead{display:flex;justify-content:space-between;align-items:center;margin:14px 0 12px;font-size:12.5px;color:var(--muted);font-weight:700}
+.qcard{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:22px;text-align:center;box-shadow:var(--shadow);margin-bottom:16px}
+.qcard .em{font-size:44px}
+.qcard .nl{font-size:26px;font-weight:900;margin-top:6px}
+.qcard .q{font-size:13px;color:var(--muted)}
+.score{text-align:center;padding:26px 18px;background:var(--card);border-radius:24px;border:1px solid var(--line);box-shadow:var(--shadow);margin:16px 0}
+.score .big{font-size:44px;font-weight:900;color:var(--orange)}
+input.search{width:100%;padding:14px 16px;border-radius:16px;border:1px solid var(--line);background:#fff;font-size:15px;font-family:inherit;box-shadow:var(--shadow-sm);outline:none}
+input.search:focus{border-color:var(--orange)}
+.conv{display:flex;gap:12px;align-items:center;background:#fff;border:1px solid var(--line);border-radius:16px;padding:12px;margin-bottom:9px;box-shadow:var(--shadow-sm)}
+.conv .e{width:38px;height:38px;border-radius:12px;background:#FFF3E9;display:grid;place-items:center;font-size:19px}
+.line{background:#fff;border:1px solid var(--line);border-radius:16px;padding:12px 14px;margin-bottom:9px;box-shadow:var(--shadow-sm)}
+.line .nl{font-size:15.5px;font-weight:800;display:flex;align-items:center;gap:8px}
+.line .ar{font-size:13px;color:var(--ink-2);margin-top:4px}
+.line .sp{width:30px;height:30px;border-radius:9px;background:#F7EFE7;display:grid;place-items:center;font-size:13px;flex:0 0 auto;border:1px solid var(--line)}
+.gram{background:#fff;border:1px solid var(--line);border-radius:18px;padding:16px;margin-bottom:12px;box-shadow:var(--shadow-sm)}
+.gram h4{font-size:15px;margin-bottom:6px}
+.gram .r{padding:10px 0;border-bottom:1px dashed var(--line);font-size:13.5px;color:var(--ink-2)}
+.gram .r:last-child{border:0}
+.gram .r b{display:block;font-size:13px;color:var(--ink);margin-bottom:2px}
+.ex{background:#F7F2EC;border-radius:14px;padding:10px 12px;margin-top:8px;font-size:13px}
+.ex .ar{color:var(--muted);font-size:12px;margin-top:2px}
+.nav{position:fixed;bottom:0;left:0;right:0;z-index:30;background:rgba(255,255,255,.94);backdrop-filter:blur(14px);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+.nav .in{max-width:640px;margin:0 auto;display:grid;grid-template-columns:repeat(5,1fr)}
+.nav a{display:flex;flex-direction:column;align-items:center;gap:2px;padding:9px 2px 8px;font-size:10px;color:var(--muted);font-weight:700}
+.nav a .i{font-size:18px;line-height:1}
+.nav a.on{color:var(--orange)}
+.nav a.on .i{transform:translateY(-1px)}
+.toast{position:fixed;bottom:96px;left:50%;transform:translateX(-50%) translateY(20px);background:var(--ink);color:#fff;padding:10px 18px;border-radius:99px;font-size:13px;opacity:0;transition:.25s;pointer-events:none;z-index:60;white-space:nowrap;max-width:90vw;overflow:hidden;text-overflow:ellipsis}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+.about{background:#fff;border:1px solid var(--line);border-radius:22px;padding:22px;box-shadow:var(--shadow);text-align:center;margin:16px 0}
+.seal{width:74px;height:74px;border-radius:50%;margin:0 auto 12px;background:linear-gradient(145deg,#22303F,#3C5570);color:#fff;display:grid;place-items:center;font-size:26px;box-shadow:var(--shadow)}
+.fade{animation:fade .35s ease both}
+@keyframes fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.stagger>*{animation:fade .4s ease both}
+.stagger>*:nth-child(1){animation-delay:.02s}.stagger>*:nth-child(2){animation-delay:.05s}.stagger>*:nth-child(3){animation-delay:.08s}
+.stagger>*:nth-child(4){animation-delay:.11s}.stagger>*:nth-child(5){animation-delay:.14s}.stagger>*:nth-child(6){animation-delay:.17s}
+.stagger>*:nth-child(7){animation-delay:.2s}.stagger>*:nth-child(8){animation-delay:.23s}.stagger>*:nth-child(9){animation-delay:.26s}
+.stagger>*:nth-child(10){animation-delay:.29s}.stagger>*:nth-child(11){animation-delay:.32s}.stagger>*:nth-child(12){animation-delay:.35s}
+.stagger>*:nth-child(13){animation-delay:.38s}.stagger>*:nth-child(14){animation-delay:.41s}.stagger>*:nth-child(15){animation-delay:.44s}.stagger>*:nth-child(16){animation-delay:.47s}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+@media (min-width:560px){.chapters{grid-template-columns:repeat(3,1fr)}}
+@media (prefers-color-scheme:dark){
+  :root{--cream:#141B24;--card:#1B2530;--line:#2A3644;--ink:#F2F6FA;--ink-2:#C3CFDB;--muted:#8FA0B1;--shadow:0 10px 30px rgba(0,0,0,.35);--shadow-sm:0 4px 14px rgba(0,0,0,.3)}
+  body{background-image:radial-gradient(1200px 500px at 100% -10%,#2A2018 0%,transparent 60%),radial-gradient(900px 400px at -10% 10%,#17222E 0%,transparent 55%)}
+  .appbar{background:rgba(20,27,36,.9)} .nav{background:rgba(27,37,48,.96)} .bar{background:#243040}
+  .mini,.line .sp,.w .em,.conv .e{background:#22303F} .ex{background:#22303F} input.search{background:#1B2530;color:var(--ink)}
+}
+</style>
+</head>
+<body>
+<header class="appbar"><div class="wrap">
+  <div class="brand"><div class="logo">N</div><div>هولندي ٥٠٠<small>المستوى الأول · A1</small></div></div>
+  <div class="spacer"></div>
+  <button class="iconbtn" id="btnAudioTest" title="تجربة الصوت">🔊</button>
+</div></header>
+<main id="app" class="wrap"></main>
+<nav class="nav"><div class="in" id="nav"></div></nav>
+<div class="toast" id="toast"></div>
+<script>
+const DATA = {"author":"الباشمهندس محمد المهدي","title":"هولندي ٥٠٠ · المستوى الأول","chapters":[{"id":1,"name":"التحيات والتعارف","emoji":"👋","color":"#E8734A","words":[["hallo","أهلاً / مرحباً","هالو","👋"],["hoi","أهلاً (غير رسمي)","هوي","🙋"],["goedemorgen","صباح الخير","خو-ده-مورخِن","🌅"],["goedemiddag","مساء الخير (بعد الظهر)","خو-ده-مِدّاخ","☀️"],["goedenavond","مساء الخير (بالليل)","خو-ده-نافوند","🌆"],["goedenacht","تصبح على خير","خو-ده-ناخت","🌙"],["dag","باي / يوم","داخ","👋"],["tot ziens","إلى اللقاء","توت سينس","🚪"],["tot morgen","لبكرة","توت مورخِن","🌄"],["tot straks","أشوفك بعدين","توت ستراكس","⏳"],["doei","سلام (وداعاً)","دوي","👋"],["alsjeblieft","لو سمحت / تفضل","آلس-خِه-بليفت","🙏"],["alstublieft","تفضل (رسمي)","آلس-تو-بليفت","🙇"],["dank je","شكراً (غير رسمي)","دانك يه","😊"],["dank u wel","شكراً (رسمي)","دانك أو ڤيل","🙏"],["graag gedaan","على الرحب والسعة","خراخ خه-دان","🤝"],["pardon","المعذرة","بار-دون","😅"],["sorry","آسف","سوري","😔"],["ja","نعم","يا","✅"],["nee","لا","ني","❌"],["ik heet","اسمي","إك هيت","👤"],["hoe gaat het?","إزيك؟ / كيف حالك؟","هو خات هِت","🙂"],["goed, dank je","كويس، شكراً","خوت دانك يه","👍"],["aangenaam","تشرفنا","آن-خه-نام","🤝"],["tot later","إلى لقاء آخر","توت لاتر","👋"],["mijn naam is","اسمي هو","مَين نام إس","📛"],["welkom","أهلاً وسهلاً","ڤيل-كوم","🎉"],["veel succes","حظاً سعيداً","ڤيل سُكسِس","🍀"],["gefeliciteerd","مبروك","خه-في-لي-سي-تيرت","🎉"],["fijne dag","يوم سعيد","فَينه داخ","🌞"]],"convs":[{"title":"أول لقاء","lines":[["Hoi, ik heet Ahmed.","أهلاً، اسمي أحمد."],["Hoi Ahmed, ik ben Lisa. Aangenaam.","أهلاً أحمد، أنا ليزا. تشرفنا."],["Waar kom je vandaan?","إنت منين؟"],["Ik kom uit Egypte. En jij?","أنا من مصر. وإنت؟"],["Ik ook. Tot ziens!","وأنا كمان. سلام!"]]},{"title":"صباح الخير","lines":[["Goedemorgen, mevrouw De Vries.","صباح الخير يا مدام دي ڤريس."],["Goedemorgen! Hoe gaat het?","صباح الخير! إزيك؟"],["Goed, dank je. En met u?","كويس، شكراً. وإنت؟"],["Ook goed. Fijne dag!","كويس كمان. يوم سعيد!"]]},{"title":"جمل جاهزة","lines":[["Ik heet Mohamed.","اسمي محمد."],["Aangenaam kennis te maken.","تشرفنا بمعرفتك."],["Dank u wel voor uw hulp.","شكراً على مساعدتك."],["Tot morgen, tot ziens!","لبكرة، سلام!"]]}]},{"id":2,"name":"الأرقام","emoji":"🔢","color":"#3E8FB0","words":[["nul","صفر","نول","0️⃣"],["een","واحد","إين","1️⃣"],["twee","اتنين","تڤي","2️⃣"],["drie","تلاتة","دري","3️⃣"],["vier","أربعة","ڤير","4️⃣"],["vijf","خمسة","ڤَيف","5️⃣"],["zes","ستة","زِس","6️⃣"],["zeven","سبعة","زيڤِن","7️⃣"],["acht","تمانية","آخت","8️⃣"],["negen","تسعة","نيخِن","9️⃣"],["tien","عشرة","تين","🔟"],["elf","حداشر","إلف","1️⃣1️⃣"],["twaalf","اتناشر","تڤالڤ","1️⃣2️⃣"],["dertien","تلاتاشر","ديرتين","1️⃣3️⃣"],["veertien","أربعتاشر","ڤيرتين","1️⃣4️⃣"],["vijftien","خمستاشر","ڤَيفتين","1️⃣5️⃣"],["zestien","ستاشر","زِستين","1️⃣6️⃣"],["zeventien","سبعتاشر","زيڤِنتين","1️⃣7️⃣"],["achttien","تمنتاشر","آختين","1️⃣8️⃣"],["negentien","تسعتاشر","نيخِنتين","1️⃣9️⃣"],["twintig","عشرين","تڤينتيخ","2️⃣0️⃣"],["dertig","تلاتين","ديرتيخ","3️⃣0️⃣"],["veertig","أربعين","ڤيرتيخ","4️⃣0️⃣"],["vijftig","خمسين","ڤَيفتيخ","5️⃣0️⃣"],["honderd","مية","هوندِرت","💯"]],"convs":[{"title":"في المحل","lines":[["Hoeveel kost dit brood?","البود ده بكام؟"],["Dat kost twee euro vijftig.","بـ 2 يورو و 50 سنت."],["En die melk?","واللبن ده؟"],["Een euro twintig.","يورو وعشرين."],["Oké, ik neem er drie.","تمام، هاخد تلاتة."]]},{"title":"أرقام في حياتك","lines":[["Wat is je telefoonnummer?","رقم تليفونك كام؟"],["Nul zes, een twee drie vier.","صفر ستة، واحد اتنين تلاتة أربعة."],["Hoe oud ben je?","عندك كام سنة؟"],["Ik ben twintig jaar.","عندي عشرين سنة."],["Ik heb twee broers.","عندي أخين."]]},{"title":"جمل جاهزة","lines":[["Het kost vijftien euro.","بـ 15 يورو."],["Ik woon op nummer tien.","ساكن في رقم عشرة."],["Wij zijn met z'n vieren.","إحنا أربعة."]]}]},{"id":3,"name":"الألوان","emoji":"🎨","color":"#8E6BB8","words":[["rood","أحمر","رود","🟥"],["blauw","أزرق","بلاو","🟦"],["groen","أخضر","خْرون","🟩"],["geel","أصفر","خيل","🟨"],["zwart","أسود","زڤارت","⬛"],["wit","أبيض","ڤِت","⬜"],["grijs","رمادي","خرَيس","🌫️"],["bruin","بني","برُين","🟫"],["oranje","برتقالي","أورانيِه","🟧"],["paars","بنفسجي","بارس","🟪"],["roze","وردي","روزه","🌸"],["lichtblauw","أزرق فاتح","لِخت-بلاو","🔷"],["donkerbruin","بني غامق","دونكِر-برُين","🤎"],["kleur","لون","كلور","🎨"],["goud","دهبي","خاود","🥇"],["zilver","فضي","زِلڤِر","🥈"]],"convs":[{"title":"في محل هدوم","lines":[["Heb je dit shirt in het blauw?","عندك القميص ده بالأزرق؟"],["Nee, alleen in het wit en het zwart.","لأ، بس بالأبيض والأسود."],["En die jurk?","والفستان ده؟"],["Die is rood. Hij is heel mooi.","ده أحمر. جميل جداً."]]},{"title":"لون العربية","lines":[["Welke kleur heeft je auto?","عربيتك لونها إيه؟"],["Mijn auto is grijs.","عربيتي رمادي."],["En je fiets?","والعجلة بتاعتك؟"],["Mijn fiets is groen en geel.","عجلتي أخضر وأصفر."]]},{"title":"جمل جاهزة","lines":[["De muur is wit.","الحيطة بيضا."],["Ik vind blauw mooi.","أنا بحب الأزرق."],["Het is een donkerbruine tafel.","دي ترابيزة بني غامق."],["Welke kleur wil je?","عايز أنهي لون؟"]]}]},{"id":4,"name":"العائلة والأشخاص","emoji":"👨‍👩‍👧‍👦","color":"#C9613F","words":[["familie","عيلة","فا-ميلِيه","👨‍👩‍👧‍👦"],["vader","أب / بابا","ڤادِر","👨"],["moeder","أم / ماما","مودِر","👩"],["papa","بابا","بابا","👨"],["mama","ماما","ماما","👩"],["zoon","ابن","زون","👦"],["dochter","بنت","دوختِر","👧"],["broer","أخ","برور","👦"],["zus","أخت","زُس","👧"],["opa","جد","أوبا","👴"],["oma","جدة","أوما","👵"],["oom","عم / خال","أوم","🧔"],["tante","عمة / خالة","تانته","👩‍🦰"],["neef","ابن الأخ أو الخال","نيف","👦"],["nicht","بنت الأخ أو الخال","نِخت","👧"],["kind","طفل","كِند","🧒"],["baby","بيبي","بيبي","👶"],["man","راجل","مان","🧑"],["vrouw","ست / زوجة","ڤراو","👩"],["jongen","ولد","يونخِن","👦"],["meisje","بنت","مَيسْيِه","👧"],["mensen","ناس","مِنسِن","👥"],["vriend","صاحب","ڤريند","🧑‍🤝‍🧑"],["vriendin","صاحبة","ڤرين-دِن","👭"],["buurman","جار","بُور-مان","🏠"],["buurvrouw","جارة","بُور-ڤراو","🏡"],["gast","ضيف","خاست","🙋"],["naam","اسم","نام","📛"],["leeftijd","سن","ليفتَيد","🎈"],["verjaardag","عيد ميلاد","ڤِر-يارداخ","🎂"],["collega","زميل","كو-ليخا","🤝"]],"convs":[{"title":"عيلتك","lines":[["Is dit je familie?","دي عيلتك؟"],["Ja, dat is mijn vader en mijn moeder.","أيوه، ده أبويا وأمي."],["En die jongen?","والولد ده؟"],["Dat is mijn broer. Hij is zestien.","ده أخويا. عنده ستاشر سنة."],["Heb je ook een zus?","عندك أخت كمان؟"],["Ja, mijn zus woont in Amsterdam.","أيوه، أختي ساكنة في أمستردام."]]},{"title":"متجوز؟","lines":[["Ben je getrouwd?","إنت متجوز؟"],["Ja, ik ben getrouwd. Mijn vrouw heet Sara.","أيوه، أنا متجوز. مراتي اسمها سارة."],["Hebben jullie kinderen?","عندكم عيال؟"],["Ja, een zoon en een dochter.","أيوه، ابن وبنت."]]},{"title":"جمل جاهزة","lines":[["Mijn vader werkt in Cairo.","أبويا بيشتغل في القاهرة."],["Ik heb twee kinderen.","عندي طفلين."],["Mijn oma is oud.","جدتي كبيرة في السن."],["Dit is mijn vriend.","ده صاحبي."]]}]},{"id":5,"name":"البيت والأثاث","emoji":"🏠","color":"#4C8C6A","words":[["huis","بيت","هَوس","🏠"],["kamer","أوضة","كامِر","🚪"],["woonkamer","أوضة الجلوس","ڤون-كامِر","🛋️"],["slaapkamer","أوضة النوم","سلاب-كامِر","🛌"],["keuken","مطبخ","كُوكِن","🍳"],["badkamer","حمام","باد-كامِر","🛁"],["toilet","تواليت","توالِت","🚽"],["deur","باب","دُور","🚪"],["raam","شباك","رام","🪟"],["vloer","أرضية","فلور","🟫"],["muur","حيطة","مُور","🧱"],["dak","سطح","داك","🏠"],["trap","سلم","تراب","🪜"],["tafel","ترابيزة","تافِل","🍽️"],["stoel","كرسي","ستول","🪑"],["bed","سرير","بِد","🛏️"],["kast","دولاب","كاست","🗄️"],["bank","كنبة","بانك","🛋️"],["lamp","لمبة","لامب","💡"],["spiegel","مراية","سبيخِل","🪞"],["kussen","مخدة","كُسِن","🛏️"],["deken","بطانية","ديكِن","🛌"],["zeep","صابون","زيب","🧼"],["douche","دش","دوشِه","🚿"],["sleutel","مفتاح","سلوتِل","🔑"],["tuin","جنينة","تَون","🌳"],["garage","جراج","خاراخِه","🚗"],["lift","أسانسير","لِفت","🛗"],["verwarming","دفاية","ڤِر-ڤارمينخ","🔥"],["koelkast","تلاجة","كول-كاست","🧊"],["oven","فرن","أوڤِن","🍞"],["wasmachine","غسالة","ڤاس-ماشينِه","🧺"]],"convs":[{"title":"بيتك فيه كام أوضة؟","lines":[["Hoeveel kamers heeft je huis?","بيتك فيه كام أوضة؟"],["Drie kamers, een keuken en een badkamer.","تلات أوض، مطبخ وحمام."],["Is de keuken groot?","المطبخ كبير؟"],["Ja, maar de badkamer is klein.","أيوه، بس الحمام صغير."]]},{"title":"فين المفتاح؟","lines":[["Waar is de sleutel?","فين المفتاح؟"],["De sleutel ligt op tafel.","المفتاح على الترابيزة."],["En de hond?","والكلب؟"],["De hond is in de tuin.","الكلب في الجنينة."]]},{"title":"جمل جاهزة","lines":[["Ik woon in een klein huis.","أنا ساكن في بيت صغير."],["De lamp staat naast het bed.","اللمبة جنب السرير."],["Het raam is open.","الشباك مفتوح."],["Mijn kamer is boven.","أوضتي فوق."]]}]},{"id":6,"name":"الأكل والشرب","emoji":"🍽️","color":"#C98A2E","words":[["eten","أكل","إيتِن","🍽️"],["drinken","شرب","درينكِن","🥤"],["brood","عيش","برود","🍞"],["boter","زبدة","بوتِر","🧈"],["kaas","جبنة","كاس","🧀"],["melk","لبن","مِلك","🥛"],["water","مية","ڤاتِر","💧"],["koffie","قهوة","كوفي","☕"],["thee","شاي","تيه","🍵"],["suiker","سكر","سَوكِر","🍬"],["zout","ملح","زاوت","🧂"],["peper","فلفل","بيبِر","🌶️"],["ei","بيضة","إي","🥚"],["vlees","لحمة","ڤليس","🥩"],["kip","فراخ","كِب","🍗"],["vis","سمك","ڤِس","🐟"],["rijst","رز","رَيست","🍚"],["pasta","مكرونة","باستا","🍝"],["aardappel","بطاطس","آرد-أبِّل","🥔"],["tomaat","طماطم","تو-مات","🍅"],["ui","بصل","أُوي","🧅"],["wortel","جزر","ڤورتِل","🥕"],["appel","تفاحة","أبِّل","🍎"],["banaan","موزة","با-نان","🍌"],["sinaasappel","برتقانة","زين-آس-أبِّل","🍊"],["druif","عنب","درَوف","🍇"],["aardbei","فراولة","آرد-بَي","🍓"],["soep","شوربة","سوب","🍲"],["salade","سلطة","سا-لادِه","🥗"],["boterham","ساندوتش","بوتِر-هام","🥪"],["koek","بسكوتة","كوك","🍪"],["ijs","آيس كريم","آيس","🍦"],["snoep","حلاوة","سنوب","🍬"],["bier","بيرة","بير","🍺"],["wijn","نبيت","ڤَين","🍷"],["sap","عصير","ساب","🧃"],["fles","إزازة","فلِس","🍾"],["glas","كوباية","خلاس","🥛"],["bord","طبق","بورد","🍽️"],["lepel","معلقة","ليبِل","🥄"],["vork","شوكة","ڤورك","🍴"],["mes","سكينة","مِس","🔪"]],"convs":[{"title":"في المطعم","lines":[["Goedenavond, heeft u een tafel voor twee?","مساء الخير، عندك ترابيزة لاتنين؟"],["Ja, komt u mee.","أيوه، اتفضل معايا."],["Ik wil graag koffie en een boterham met kaas.","عايز قهوة وساندوتش جبنة."],["En te drinken?","وإيه للشرب؟"],["Water, alstublieft.","مية، لو سمحت."]]},{"title":"فين اللبن؟","lines":[["Waar is de melk?","فين اللبن؟"],["De melk is daar, naast de kaas.","اللبن هناك، جنب الجبنة."],["Hoeveel kost de kip?","الفراخ بكام؟"],["Zes euro per kilo.","ستة يورو الكيلو."],["Dan neem ik een kilo.","يبقى هاخد كيلو."]]},{"title":"جمل جاهزة","lines":[["Ik heb honger.","أنا جعان."],["Ik wil graag thee.","عايز شاي."],["Het eten is lekker.","الأكل لذيذ."],["De rekening, alstublieft.","الحساب، لو سمحت."]]}]},{"id":7,"name":"الجسم والصحة","emoji":"🩺","color":"#B4544C","words":[["lichaam","جسم","لِيخام","🧍"],["hoofd","راس","هوفت","🧠"],["haar","شعر","هار","💇"],["gezicht","وش","خه-زِخت","😊"],["oog","عين","أوخ","👁️"],["oor","ودن","أور","👂"],["neus","مناخير","نُوس","👃"],["mond","بق","موند","👄"],["tand","سن","تاند","🦷"],["tong","لسان","تونخ","👅"],["hand","إيد","هاند","✋"],["arm","دراع","أرم","💪"],["vinger","صباع","ڤينخِر","👆"],["been","رجل","بين","🦵"],["voet","قدم","فوت","🦶"],["knie","ركبة","كني","🦵"],["rug","ضهر","رُخ","🔙"],["hart","قلب","هارت","❤️"],["bloed","دم","بلود","🩸"],["ziek","عيان","زيك","🤒"],["pijn","وجع","بَين","😖"],["dokter","دكتور","دوك-تِر","👨‍⚕️"],["medicijn","دوا","مي-دي-سَين","💊"],["ziekenhuis","مستشفى","زي-كِن-هَوس","🏥"],["koorts","سخونية","كورتس","🌡️"],["griep","أنفلونزا","خريب","🤧"],["tandarts","دكتور أسنان","تان-دارتس","🦷"],["apotheek","صيدلية","آ-بو-تيك","🏪"]],"convs":[{"title":"عند الدكتور","lines":[["Goedemorgen, wat is het probleem?","صباح الخير، المشكلة إيه؟"],["Ik heb pijn in mijn hoofd.","عندي وجع في راسي."],["Heeft u koorts?","عندك سخونية؟"],["Ja, ik ben ziek.","أيوه، أنا عيان."],["Neem dit medicijn twee keer per dag.","خد الدوا ده مرتين في اليوم."]]},{"title":"الروشتة","lines":[["Ik heb een medicijn nodig.","أنا محتاج دوا."],["Heeft u een recept?","عندك روشتة؟"],["Ja, hier is het.","أيوه، اهي."],["Dat is vijf euro.","ده بخمسة يورو."]]},{"title":"جمل جاهزة","lines":[["Mijn tand doet pijn.","سناني بتوجعني."],["Ik voel me niet goed.","أنا مش حاسس إنني كويس."],["Waar is het ziekenhuis?","فين المستشفى؟"],["Ik ben moe.","أنا تعبان."]]}]},{"id":8,"name":"الملابس","emoji":"👕","color":"#8A5FA8","words":[["kleding","هدوم","كلي-دينخ","👚"],["shirt","قميص","شِرت","👔"],["trui","بلوفر","ترُوي","🧶"],["broek","بنطلون","بروك","👖"],["jurk","فستان","يُرك","👗"],["spijkerbroek","جينز","سبَيكِر-بروك","👖"],["jas","جاكيت","ياس","🧥"],["schoenen","جزمة","سخونِن","👟"],["laars","بوت","لارس","👢"],["sokken","شرابات","سوكِن","🧦"],["hoed","قبعة","هوت","👒"],["pet","كاب","بِت","🧢"],["sjaal","سكارف","شال","🧣"],["riem","حزام","ريم","🔗"],["handschoenen","جوانتي","هاند-سخونِن","🧤"],["bril","نضارة","برِل","👓"],["zonnebril","نضارة شمس","زونِّه-برِل","🕶️"],["tas","شنطة","تاس","👜"],["portemonnee","محفظة","بور-تِه-مونِّيه","👛"],["horloge","ساعة يد","هور-لوخِه","⌚"],["ring","خاتم","رِنخ","💍"],["oorbellen","حلق","أور-بِلِّن","💎"],["zwembroek","مايوه","زڤِم-بروك","🩳"],["maat","مقاس","مات","📏"],["kledingkast","دولاب هدوم","كلي-دينخ-كاست","🗄️"]],"convs":[{"title":"أقيس البنطلون","lines":[["Kan ik deze broek passen?","أقدر أقيس البنطلون ده؟"],["Ja, de paskamer is daar.","أيوه، غرفة القياس هناك."],["Hij is te klein. Heeft u een grotere maat?","ده صغير عليّا. عندك مقاس أكبر؟"],["Ja, maat veertig.","أيوه، مقاس أربعين."],["Hoeveel kost hij?","بكام؟"],["Twintig euro.","عشرين يورو."]]},{"title":"سكارف لماما","lines":[["Ik zoek een sjaal voor mijn moeder.","بدور على سكارف لماما."],["Deze is mooi en niet duur.","ده حلو ومش غالي."],["Mooi. Ik neem hem.","حلو. هاخده."]]},{"title":"جمل جاهزة","lines":[["Ik draag een zwarte jas.","أنا لابس جاكيت أسود."],["Deze schoenen zijn te duur.","الجزمة دي غالية أوي."],["Waar is de kassa?","فين الكاشير؟"],["Ik wil graag betalen.","عايز أدفع."]]}]},{"id":9,"name":"الوقت والأيام","emoji":"⏰","color":"#3F7FA8","words":[["tijd","وقت","تَيد","⏰"],["uur","ساعة (مدة)","أُور","🕐"],["minuut","دقيقة","مي-نُوت","⏱️"],["seconde","ثانية","سِه-كوندِه","⏲️"],["dag","يوم","داخ","☀️"],["week","أسبوع","ڤيك","🗓️"],["maand","شهر","ماند","📅"],["jaar","سنة","يار","📆"],["vandaag","النهاردة","ڤان-داخ","📍"],["gisteren","إمبارح","خِستِرِن","⏪"],["morgen","بكرة","مورخِن","⏩"],["overmorgen","بعد بكرة","أوڤِر-مورخِن","⏭️"],["ochtend","الصبح","أوختِند","🌅"],["middag","بعد الظهر","مِدّاخ","☀️"],["avond","المسا","آڤوند","🌆"],["nacht","الليل","ناخت","🌙"],["maandag","الاتنين","مان-داخ","1️⃣"],["dinsdag","التلات","دِنس-داخ","2️⃣"],["woensdag","الأربع","ڤونس-داخ","3️⃣"],["donderdag","الخميس","دون-دِر-داخ","4️⃣"],["vrijdag","الجمعة","ڤرَيداخ","5️⃣"],["zaterdag","السبت","زاتِر-داخ","6️⃣"],["zondag","الحد","زون-داخ","7️⃣"],["weekend","الويك إند","ڤيك-إند","🎉"],["klok","ساعة (حيطة)","كلوك","🕰️"],["kwartier","ربع ساعة","كڤار-تير","🕒"],["vroeg","بدرّي","فروخ","🌄"],["laat","متأخر","لات","🌜"],["nu","دلوقتي","نُو","⌛"],["straks","بعد شوية","ستراكس","⏳"],["altijd","دايماً","آل-تَيد","♾️"]],"convs":[{"title":"الساعة كام؟","lines":[["Hoe laat is het?","الساعة كام؟"],["Het is half drie.","الساعة تلاتة إلا ربع (تلتة إلا تلت)."],["Hoe laat begint de les؟","الدرس يبدأ الساعة كام؟"],["Om negen uur.","الساعة تسعة."],["Dan ben ik te laat.","يبقى أنا هتأخر."]]},{"title":"ميعادك إمتى؟","lines":[["Wanneer is je afspraak?","ميعادك إمتى؟"],["Morgen om tien uur.","بكرة الساعة عشرة."],["En vandaag?","والنهاردة؟"],["Vandaag ben ik vrij.","النهاردة أنا فاضي."]]},{"title":"جمل جاهزة","lines":[["Ik werk van maandag tot vrijdag.","بشتغل من الاتنين للجمعة."],["Het is nu zeven uur.","دلوقتي الساعة سبعة."],["Tot volgende week.","نشوفك الأسبوع الجاي."],["Ik ben om vijf uur thuis.","هكون في البيت الساعة خمسة."]]}]},{"id":10,"name":"الأفعال الشائعة","emoji":"🏃","color":"#5E8F3E","words":[["zijn","يكون","زَين","🟰"],["hebben","عنده / يملك","هِبِّن","🤲"],["doen","يعمل","دون","🛠️"],["gaan","يروح","خان","🚶"],["komen","يجي","كومِن","🚪"],["willen","عايز","ڤِلِّن","💭"],["kunnen","يقدر","كُنِّن","💪"],["moeten","لازم","موتِن","❗"],["mogen","مسموح","موخِن","✅"],["weten","يعرف (معلومة)","ڤيتِن","🧠"],["kennen","يعرف (شخص)","كِنِّن","🤝"],["zeggen","يقول","زِخِّن","💬"],["spreken","يتكلم (لغة)","سبريكِن","🗣️"],["praten","يتكلم مع حد","براتِن","👥"],["horen","يسمع","هورِن","👂"],["zien","يشوف","زين","👀"],["kijken","يبص","كَيكِن","👁️"],["lezen","يقرأ","ليزِن","📖"],["schrijven","يكتب","سخريڤِن","✍️"],["leren","يتعلم","ليرِن","📚"],["werken","يشتغل","ڤِركِن","🔨"],["spelen","يلعب","سبيلِن","🎮"],["koken","يطبخ","كوكِن","🍳"],["drinken","يشرب","درينكِن","🥤"],["slapen","ينام","سلابِن","😴"],["wonen","يسكن","ڤونِن","🏠"],["kopen","يشتري","كوبِن","🛒"],["verkopen","يبيع","ڤِر-كوبِن","💰"],["betalen","يدفع","بي-تالِن","💳"],["geven","يدي","خيڤِن","🎁"],["nemen","ياخد","نيمِن","🤲"],["brengen","يوصّل / يجيب","برِنخِن","📦"],["zoeken","يدور","زوكِن","🔍"],["vinden","يلاقي","ڤِندِن","🎯"],["beginnen","يبدأ","بخِنِّن","🚀"],["stoppen","يوقف","ستوبِن","✋"],["wachten","يستنى","ڤاختِن","⏳"],["helpen","يساعد","هِلبِن","🤝"],["vragen","يسأل","ڤراخِن","❓"],["antwoorden","يجاوب","آنت-ڤوردِن","💬"],["begrijpen","يفهم","بخْرَيبِن","🧩"],["vergeten","ينسى","ڤِر-خيتِن","🤯"],["denken","يفكر","دِنكِن","🤔"],["lopen","يمشي","لوبِن","🚶"],["rijden","يسوق","رَيدِن","🚗"],["fietsen","يسوق عجلة","فيتسِن","🚲"],["reizen","يسافر","رَيزِن","🧳"],["vliegen","يطير","فليخِن","🛫"],["zwemmen","يعوم","زڤِمِّن","🏊"],["voetballen","يلعب كورة","فوتبالِّن","⚽"],["sporten","يعمل رياضة","سبورتِن","🏋️"],["bakken","يخبز / يقلي","باكِّن","🍰"],["bellen","يتصل","بِلِّن","📞"],["sturen","يبعت","ستُورِن","📤"],["openen","يفتح","أوبِنِن","🔓"],["sluiten","يقفل","سلَوتِن","🔒"]],"convs":[{"title":"يومك","lines":[["Hoe laat sta je op?","بتصحى الساعة كام؟"],["Ik sta om zeven uur op en ik eet brood.","بصحى الساعة سبعة وباكل عيش."],["Ga je met de fiets naar je werk?","بتروح الشغل بالعجلة؟"],["Nee, ik ga met de bus.","لأ، بروح بالأتوبيس."],["En wat doe je in het weekend?","وبتعمل إيه في الويك إند؟"],["Ik speel voetbal met mijn vrienden.","بلعب كورة مع أصحابي."]]},{"title":"محتاج مساعدة","lines":[["Kun je mij helpen?","تقدر تساعدني؟"],["Ja, ik kom nu.","أيوه، جاي دلوقتي."],["Ik begrijp deze vraag niet.","أنا مش فاهم السؤال ده."],["Ik leg het uit.","هشرحهولك."]]},{"title":"جمل جاهزة","lines":[["Ik leer Nederlands.","بتعلم هولندي."],["Hij werkt in een winkel.","هو بيشتغل في محل."],["Wij kopen brood en melk.","إحنا بنشتري عيش ولبن."],["Ik moet nu gaan.","لازم أمشي دلوقتي."]]}]},{"id":11,"name":"الصفات والأضداد","emoji":"🎭","color":"#B5713C","words":[["groot","كبير","خروت","🐘"],["klein","صغير","كلَين","🐜"],["goed","كويس","خوت","👍"],["slecht","وحش","سْلِخت","👎"],["mooi","حلو","موي","😍"],["lelijk","وحش الشكل","لي-لِك","🙈"],["nieuw","جديد","نيُو","✨"],["oud","قديم / كبير في السن","أود","👴"],["jong","صغير في السن","يونخ","🧒"],["warm","دافي","ڤارم","🌡️"],["koud","بارد","كاود","🥶"],["heet","سخن","هيت","🔥"],["duur","غالي","دُور","💸"],["goedkoop","رخيص","خوت-كوب","🏷️"],["snel","سريع","سنِل","⚡"],["langzaam","بطيء","لانخ-زام","🐢"],["makkelijk","سهل","ماكِلِك","🙂"],["moeilijk","صعب","موي-لِك","😤"],["blij","مبسوط","بلَي","😄"],["verdrietig","زعلان","ڤِر-دري-تِخ","😢"],["moe","تعبان","مو","😴"],["druk","مشغول","درُك","🏃"],["vrij","فاضي / حر","ڤرَي","🕊️"],["vol","مليان","ڤول","🈵"],["lekker","لذيذ","لِكِّر","😋"],["vies","مقرف","ڤيس","🤢"],["schoon","نضيف","سخون","🧼"],["sterk","قوي","ستِرك","💪"],["zwak","ضعيف","زڤاك","🍃"],["lang","طويل","لانخ","📏"],["kort","قصير","كورت","📐"],["dik","تخين","دِك","🐖"],["dun","رفيع","دُن","🪶"],["hoog","عالي","هوخ","⛰️"],["laag","واطي","لاخ","⬇️"],["belangrijk","مهم","بِ-لانخرَيك","⭐"],["interessant","مشوّق","إِن-تِ-رِ-سانت","🎯"],["saai","ممل","ساي","😑"],["gevaarlijk","خطر","خه-ڤار-لِك","⚠️"],["veilig","آمن","ڤَيلِخ","🛡️"],["beroemd","مشهور","بِ-رومت","🌟"],["klaar","خلاص / جاهز","كلار","✅"]],"convs":[{"title":"زميلك الجديد","lines":[["Hoe is je nieuwe collega?","زميلك الجديد إزاي؟"],["Hij is aardig en heel slim.","هو لطيف وذكي جداً."],["Is zijn werk moeilijk?","شغله صعب؟"],["Nee, het is makkelijk.","لأ، هو سهل."]]},{"title":"الشنطة دي غالية؟","lines":[["Is deze tas duur?","الشنطة دي غالية؟"],["Nee, hij is goedkoop.","لأ، هي رخيصة."],["Maar hij is klein.","بس هي صغيرة."],["Deze grote tas is beter.","الشنطة الكبيرة دي أحسن."]]},{"title":"جمل جاهزة","lines":[["Het weer is koud.","الجو بارد."],["Mijn kamer is klein maar mooi.","أوضتي صغيرة بس حلوة."],["Dit boek is interessant.","الكتاب ده مشوّق."],["Ik ben heel moe.","أنا تعبان جداً."]]}]},{"id":12,"name":"الأماكن والمواصلات","emoji":"🚉","color":"#7A6BB0","words":[["stad","مدينة","ستاد","🏙️"],["dorp","قرية","دورب","🏘️"],["land","بلد","لاند","🗺️"],["straat","شارع","سترات","🛣️"],["weg","طريق","ڤِخ","🛤️"],["winkel","محل","ڤينكِل","🏪"],["supermarkt","سوبر ماركت","سُوبِر-ماركت","🛒"],["markt","سوق","ماركت","🏬"],["restaurant","مطعم","رِستورانت","🍽️"],["cafe","كافيه","كافيه","☕"],["hotel","فندق","هوتِل","🏨"],["school","مدرسة","سخول","🏫"],["station","محطة","ستاشون","🚉"],["vliegveld","مطار","فليخ-ڤِلت","✈️"],["universiteit","جامعة","أوني-ڤِر-سي-تَيت","🎓"],["kerk","كنيسة","كِرك","⛪"],["moskee","جامع","موسكي","🕌"],["park","جنينة عامة","بارك","🌳"],["bioscoop","سينما","بيو-سكوب","🎬"],["museum","متحف","مُ-زيُم","🏛️"],["bibliotheek","مكتبة","بيب-ليو-تيك","📚"],["politie","شرطة","بو-ليتسي","👮"],["trein","قطار","ترَين","🚆"],["bus","أتوبيس","بُس","🚌"],["metro","مترو","ميترو","🚇"],["auto","عربية","أوتو","🚗"],["fiets","عجلة","فيتس","🚲"],["vliegtuig","طيارة","فليخ-تَيخ","✈️"],["boot","مركب","بوت","🚢"],["taxi","تاكسي","تاكسي","🚕"],["kaartje","تذكرة","كارتْيِه","🎫"],["adres","عنوان","أدْرِس","📍"],["links","شمال / يسار","لِنكس","⬅️"],["rechts","يمين","رِختس","➡️"],["rechtdoor","على طول","رِخت-دور","⬆️"],["dichtbij","قريب","دِخت-بَي","📌"]],"convs":[{"title":"فين المحطة؟","lines":[["Pardon, waar is het station?","لو سمحت، فين المحطة؟"],["Ga rechtdoor en dan links.","امشي على طول وبعدين شمال."],["Is het ver?","بعيدة؟"],["Nee, vijf minuten lopen.","لأ، خمس دقايق مشي."]]},{"title":"القطار","lines":[["Wanneer gaat de trein naar Amsterdam?","القطار لأمستردام بيقوم إمتى؟"],["Om half negen.","الساعة تمانية وتلت."],["Hoeveel kost een kaartje?","التذكرة بكام؟"],["Tien euro.","عشرة يورو."]]},{"title":"جمل جاهزة","lines":[["Dank u wel.","شكراً."],["Ik ga met de trein.","أنا رايح بالقطار."],["De supermarkt is dichtbij.","السوبر ماركت قريب."],["Waar is de bus?","فين الأتوبيس؟"],["Ik woon in de stad.","أنا ساكن في المدينة."]]}]},{"id":13,"name":"المدرسة والعمل","emoji":"🎓","color":"#3D7A6E","words":[["boek","كتاب","بوك","📖"],["schrift","كشكول","سخرفت","📓"],["pen","قلم","بِن","🖊️"],["potlood","قلم رصاص","بوت-لود","✏️"],["papier","ورق","با-بير","📄"],["leraar","مدرس","لي-رار","👨‍🏫"],["student","طالب","ستُودِنت","🎓"],["klas","فصل","كلاس","🏫"],["les","درس","لِس","📚"],["huiswerk","واجب","هَوس-ڤِرك","📝"],["examen","امتحان","إك-سامِن","📋"],["vraag","سؤال","ڤراخ","❓"],["antwoord","إجابة","آنت-ڤورت","✅"],["woord","كلمة","ڤورت","🔤"],["zin","جملة","زِن","🧩"],["taal","لغة","تال","🗣️"],["Nederlands","هولندي","ني-دِر-لانتس","🇳🇱"],["Arabisch","عربي","آ-را-بِس","🇪🇬"],["Engels","إنجليزي","إنخِلِس","🇬🇧"],["cijfer","درجة","سَيفِر","💯"],["diploma","شهادة","دي-بلوما","📜"],["baan","وظيفة","بان","💼"],["werk","شغل","ڤِرك","🔨"],["kantoor","مكتب","كان-تور","🏢"],["baas","مدير","باس","👔"],["geld","فلوس","خِلت","💵"],["salaris","مرتب","سا-لا-رِس","💰"],["vergadering","اجتماع","ڤِر-خا-دِ-رِنخ","👥"]],"convs":[{"title":"الواجب","lines":[["Heb je je huiswerk?","معاك الواجب؟"],["Ja, maar ik heb een vraag.","أيوه، بس عندي سؤال."],["Wat is het antwoord op vraag drie?","إجابة السؤال التالت إيه؟"],["Ik weet het niet.","أنا مش عارف."]]},{"title":"شغلك إيه؟","lines":[["Waar werkt u?","حضرتك بتشتغل فين؟"],["Ik werk in een kantoor in Rotterdam.","بشتغل في مكتب في روتردام."],["En wat is uw baan?","ووظيفتك إيه؟"],["Ik ben leraar.","أنا مدرس."]]},{"title":"جمل جاهزة","lines":[["Ik leer Nederlands op school.","بتعلم هولندي في المدرسة."],["Het examen is morgen.","الامتحان بكرة."],["Mijn salaris is goed.","مرتبي كويس."],["Ik heb een nieuwe baan.","عندي وظيفة جديدة."]]}]},{"id":14,"name":"الطبيعة والحيوانات","emoji":"🌳","color":"#4F8F52","words":[["natuur","طبيعة","نا-تُور","🌿"],["boom","شجرة","بوم","🌳"],["bloem","وردة","بلوم","🌸"],["gras","نجيلة","خراس","🌱"],["blad","ورقة شجر","بلاد","🍃"],["zon","شمس","زون","☀️"],["maan","قمر","مان","🌙"],["ster","نجمة","ستِر","⭐"],["lucht","هوا / سما","لُخت","🌤️"],["zee","بحر","زي","🌊"],["strand","شط","ستراند","🏖️"],["rivier","نهر","ري-ڤير","🏞️"],["berg","جبل","بِرخ","⛰️"],["regen","مطر","ريخِن","🌧️"],["sneeuw","تلج","سنيو","❄️"],["wind","ريح","ڤِند","💨"],["wolk","سحابة","ڤولك","☁️"],["hond","كلب","هوند","🐕"],["kat","قطة","كات","🐈"],["paard","حصان","بارد","🐴"],["koe","بقرة","كو","🐄"],["schaap","خروف","سخاب","🐑"],["vogel","عصفورة","ڤوخِل","🐦"],["eend","بطة","إيند","🦆"],["muis","فأر","مَوس","🐭"],["konijn","أرنب","كو-نَين","🐰"],["leeuw","أسد","ليو","🦁"],["olifant","فيل","أو-لي-فانت","🐘"],["aap","قرد","آب","🐒"],["slang","تعبان","سلانخ","🐍"]],"convs":[{"title":"الجو","lines":[["Hoe is het weer vandaag?","الجو النهاردة إزاي؟"],["Het regent en het is koud.","بتشتي والجو بارد."],["Gaat de zon schijnen?","الشمس هتطلع؟"],["Morgen wel.","بكرة أيوه."]]},{"title":"في جنينة الحيوانات","lines":[["Kijk, daar is een leeuw!","بص، هناك أسد!"],["En daar twee olifanten.","وهناك فيلين."],["Heb je een hond?","عندك كلب؟"],["Ja, en twee katten.","أيوه، وقطتين."]]},{"title":"جمل جاهزة","lines":[["De zee is mooi.","البحر حلو."],["Het is warm vandaag.","الجو حر النهاردة."],["Ik hou van dieren.","أنا بحب الحيوانات."],["Er is veel wind.","فيه ريح كتير."]]}]},{"id":15,"name":"كلمات السؤال وأدوات الربط","emoji":"❓","color":"#9A6A3F","words":[["wie","مين","ڤي","👤"],["wat","إيه","ڤات","❔"],["waar","فين","ڤار","📍"],["wanneer","إمتى","ڤان-نير","⏰"],["waarom","ليه","ڤا-روم","🤔"],["hoe","إزاي","هو","🛠️"],["hoeveel","قد إيه / كام","هو-ڤيل","🔢"],["welke","أنهي / أي","ڤِلكِه","🔤"],["en","و","إن","➕"],["maar","لكن","مار","↔️"],["of","أو","أوف","🔀"],["want","عشان (سبب)","ڤانت","💡"],["omdat","لأن","أوم-دات","🔗"],["met","مع","مِت","🤝"],["zonder","من غير","زون-دِر","🚫"],["voor","قبل / لـ","فور","⏮️"],["na","بعد","نا","⏭️"],["in","في","إن","📥"],["op","على","أوب","⬆️"],["onder","تحت","أون-دِر","⬇️"],["bij","عند / جنب","بَي","📌"],["van","من / بتاع","ڤان","🏷️"],["naar","إلى / ناحية","نار","➡️"]],"convs":[{"title":"مين معايا؟","lines":[["Met wie spreek ik?","أنا بتكلم مع مين؟"],["U spreekt met Ahmed.","حضرتك بتتكلم مع أحمد."],["Waarom belt u?","حضرتك بتتصل ليه؟"],["Ik heb een vraag over mijn afspraak.","عندي سؤال عن ميعادي."]]},{"title":"فين الدكتور؟","lines":[["Wanneer komt u?","حضرتك هتيجي إمتى؟"],["Waar is de dokter?","فين الدكتور؟"],["De dokter is in kamer twee.","الدكتور في الأوضة التانية."],["Hoeveel mensen wachten?","كام واحد مستني؟"],["Vier mensen, maar het gaat snel.","أربعة، بس بيخلص بسرعة."]]},{"title":"جمل جاهزة","lines":[["Hoe heet je?","اسمك إيه؟"],["Waar kom je vandaan?","إنت منين؟"],["Waarom leer je Nederlands?","بتتعلم هولندي ليه؟"],["Ik kom omdat ik hier woon.","أنا هنا لأني ساكن هنا."]]}]},{"id":16,"name":"الحياة اليومية والتسوق","emoji":"🛒","color":"#B0526B","words":[["leven","حياة","ليڤِن","🌍"],["wakker","صاحي","ڤاكِّر","👀"],["opstaan","يصحى","أوب-ستان","⏰"],["ontbijt","فطار","أونت-بَيت","🍳"],["lunch","غدا","لُنش","🥪"],["avondeten","عشا","آڤوند-إيتِن","🍽️"],["wassen","يغسل","ڤاسِّن","🚿"],["klaarmaken","يجهّز","كلار-ماكِن","👨‍🍳"],["tandenpoetsen","يغسل سنانه","تاندِن-بوتسِن","🪥"],["lijst","ليستة","لَيست","📝"],["prijs","سعر","برَيس","💲"],["boodschappen","مشتريات","بوت-سخابِّن","🛍️"],["korting","خصم","كورتِنخ","🏷️"],["kassa","كاشير","كاسّا","🧾"],["contant","كاش","كون-تانت","💵"],["pinnen","يدفع بالكارت","بِنِّن","💳"],["bon","فاتورة","بون","🧾"],["zak","شنطة","زاك","🛍️"],["winkelwagen","عربية سوبر ماركت","ڤينكِل-ڤاخِن","🛒"],["open","مفتوح","أوبِن","🔓"],["gesloten","مقفول","خه-سلوتِن","🔒"],["afspraak","ميعاد","آف-سپراك","📅"],["telefoon","تليفون","تي-لي-فون","📱"],["internet","إنترنت","إِن-تِر-نِت","🌐"],["thuis","في البيت","تَوس","🏠"]],"convs":[{"title":"الصبح","lines":[["Hoe laat word je wakker?","بتصحى الساعة كام؟"],["Om zes uur. Dan eet ik ontbijt.","الساعة ستة. وبعدها بفطر."],["Wat eet je?","بتاكل إيه؟"],["Brood met kaas en koffie.","عيش بالجبنة وقهوة."]]},{"title":"في السوبر ماركت","lines":[["Heeft u een zak?","عندك شنطة؟"],["Nee, dank je. Hoeveel is het?","لأ، شكراً. الحساب كام؟"],["Achttien euro vijftig.","تمنتاشر يورو وخمسين."],["Kan ik pinnen?","أقدر أدفع بالكارت؟"],["Ja, natuurlijk.","أيوه، طبعاً."]]},{"title":"جمل جاهزة","lines":[["Ik maak het eten klaar.","بجهّز الأكل."],["Ik ga boodschappen doen.","أنا رايح أشتري حاجات البيت."],["De winkel is gesloten.","المحل مقفول."],["Ik ben thuis.","أنا في البيت."]]}]}],"grammar":[{"id":1,"title":"الحروف والنطق","emoji":"🔤","intro":"الهولندي بيتكتب بحروف لاتينية، بس فيه أصوات مش موجودة في العربي. لو ظبطت الأصوات دي من الأول، أي كلمة جديدة هتنطقها صح.","rules":[["ee / e","بتتقرأ (إيه) طويلة زي «إيه» في آخر الكلام: een = إين، twee = تڤي. الحرف e لوحده في آخر الكلمة بيتقرأ (ه) خفيفة زي: de = دِه."],["oo / o","بتتقرأ (أو) طويلة: brood = برود، kopen = كوبِن. و o قصيرة بتتقرأ (أو) مختصرة زي: kop = كوب."],["uu / u","صوت بين (أو) و(إي)، زي ما تنطق «أُو» من غير ما تزم شفايفك: huis = هَوس، muur = مُور."],["g / ch","أشهر صوت في الهولندي: خاء من الزور شبه الغين المصري المخففة: goed = خوت، graag = خراخ."],["ij / ei","الاتنين بيتنطقوا نفس الحاجة، صوت بين (إيه) و(آي): zijn = زَين، mijn = مَين، trein = ترَين."],["sch","بيتنطق (سخ): school = سخول، schrijven = سخريڤِن."],["v / z","في أول الكلمة بيتنطقوا (ف) و(س) خفيفين: vis = ڤِس، zeep = زيب."],["r","الراء الهولندية من الزور شبه الغين: rood = رود. لو صعبة عليك، الراء العادية مقبولة."],["w","بتنطق بين (ڤ) و(و): water = ڤاتِر، week = ڤيك."],["أهم حاجة","شدّ أول مقطع في الكلمة، وسيب آخر الكلمة خفيف. الهولندي مش بيتكلم ببطء، بس كل مقطع بيطلع واضح."]],"examples":[["Ik leer Nederlands.","أنا بتعلم هولندي."],["Hoe spreek je dit woord uit?","الكلمة دي بتتنطق إزاي؟"],["Kunt u dat herhalen?","تقدر تعيدها؟"]]},{"id":2,"title":"de و het والجمع","emoji":"🧱","intro":"كل اسم في الهولندي قبله de أو het. مفيش قاعدة كاملة، بس فيه علامات بتساعد، والغلط فيه مش كارثة: الناس هتفهمك.","rules":[["de","دي الأكثر: حوالي 3 أرباع الأسماء. وكل الجمع بياخد de: de stoel ← de stoelen."],["het","أسماء قليلة: het huis، het boek، het kind، het water. الكلمات المصغّرة كلها het: het meisje، het kaartje."],["علامات het","الكلمات اللي بتخلص بـ -je أو -tje، والكلمات اللي بتبدأ بـ ge- زي het gesprek، وأسماء المعادن واللغات: het Nederlands."],["الجمع","أغلب الجمع بـ -en: de tafel ← de tafelen؟ لأ، tafels بـ -s. القاعدة: -s بعد المقاطع المفتوحة، و-en في الباقي: de broer ← de broers، het huis ← de huizen."],["المصغّر","بتحط -je على الكلمة وتخليها het: het brood ← het broodje، de tafel ← het tafeltje. المصغّر بيستخدم كتير في الكلام اليومي."],["الملكية","mijn = بتاعي، jouw = بتاعك، zijn = بتاعه، haar = بتاعها: mijn moeder، zijn fiets. الاسم بعدها مبياخدش de ولا het."]],"examples":[["De tafel is groot en het raam is open.","الترابيزة كبيرة والشباك مفتوح."],["Het meisje en de jongen spelen.","البنت والولد بيلعبوا."],["Mijn broers wonen in Egypte.","إخواتي ساكنين في مصر."]]},{"id":3,"title":"الضمائر و zijn و hebben","emoji":"🙋","intro":"أهم فعلين في الهولندي: zijn (يكون) و hebben (عنده). أي جملة تقريباً فيها واحد منهم.","rules":[["الضمائر","ik = أنا، jij/je = إنت، hij = هو، zij/ze = هي، het = (للأشياء)، wij/we = إحنا، jullie = أنتم، zij/ze = هم، u = حضرتك."],["zijn (يكون)","ik ben، jij bent، hij is، wij zijn، jullie zijn، zij zijn. مثال: Ik ben moe = أنا تعبان."],["hebben (عنده)","ik heb، jij hebt، hij heeft، wij hebben، jullie hebben، zij hebben. مثال: Ik heb een vraag = عندي سؤال."],["النفي","بيتحط niet أو geen بعد الفعل: Ik ben niet ziek = أنا مش عيان. Ik heb geen geld = معايا فلوس؟ لأ، معنديش فلوس."],["السؤال","بتقلب الفعل والضمير: Jij bent leraar ← Ben jij leraar? وفي الكلام العادي بتحط الفعل الأول: Ben je leraar?"],["u","u رسمي ومحترم، بياخد نفس تصريف هو/هي: U bent، U heeft. استخدمه مع الغريب والمدير والدكتور."]],"examples":[["Ik ben Mohamed en ik heb twee kinderen.","أنا محمد وعندي طفلين."],["Wij zijn thuis, maar hij is op school.","إحنا في البيت، بس هو في المدرسة."],["Heeft u een vraag?","حضرتك عندك سؤال؟"]]},{"id":4,"title":"المضارع","emoji":"⏱️","intro":"المضارع في الهولندي بسيط: بتاخد جذر الفعل وتزود عليه النهاية. نفس الصيغة بتستخدم للمستقبل كمان.","rules":[["القاعدة","ik = الجذر، jij/hij = جذر + t، wij/jullie/zij = جذر + en. مثال: werken ← ik werk، jij werkt، wij werken."],["جذر الفعل","لو الفعل بيساوي infinitief زي werken، شيل -en: werk. لو فيه حرفين متحركين زي maken ← maak، بتبقى maak."],["jij بترجع","لما jij بعد الفعل في السؤال، الـ -t بتشيل: Werk jij? مش Werkt jij."],["أفعال شاذة","zijn و hebben و gaan و komen و willen و kunnen و moeten: احفظهم زي ما هما: ik ga، jij gaat، wij gaan."],["المستقبل","مفيش زمن مستقبل منفصل: Ik ga morgen naar school = أنا رايح بكرة. وبتقدر تستخدم gaan + infinitief أو الفعل لوحده مع كلمة وقت."],["الحاضر المستمر","بتستخدم zijn + aan het + infinitief: Ik ben aan het lezen = أنا بقرأ دلوقتي."]],"examples":[["Ik werk in een kantoor.","بشتغل في مكتب."],["Hij leert Nederlands en zij werkt in Amsterdam.","هو بيتعلم هولندي وهي بتشتغل في أمستردام."],["Wij gaan morgen naar de markt.","إحنا رايحين السوق بكرة."]]},{"id":5,"title":"ترتيب الجملة","emoji":"🧩","intro":"أهم قاعدة: الفعل التاني دايماً. يعني في الجملة العادية الفاعل الأول والفعل التاني، ولو بدأت بحاجة تانية الفعل يجي بعديها فوراً.","rules":[["القاعدة الأساسية","الفاعل + الفعل + باقي الجملة: Ik eet brood = بأكل عيش."],["لو بدأت بزمن","الفعل بياخد مكانه التاني: Vandaag eet ik brood = النهاردة بأكل عيش. مش Vandaag ik eet."],["الفعل التاني في الآخر","لو الجملة فيها فعلين، الفعل المساعد تاني والثاني في آخر الجملة: Ik wil koffie drinken = عايز أشرب قهوة."],["مع omdat","بعد omdat الفعل بيروح الآخر: Ik kom omdat ik hier woon = أنا هنا لأني ساكن هنا."],["النفي والظروف","niet و geen بيجوا بعد الفعل: Ik heb geen tijd = معنديش وقت. Ik werk niet vandaag = مش بشتغل النهاردة."],["حروف المكان والزمن","الترتيب المعتاد: الوقت ← المكان ← الباقي: Ik ga morgen met de trein naar Amsterdam."]],"examples":[["Vandaag werk ik thuis.","النهاردة بشتغل من البيت."],["Ik wil graag water drinken.","عايز أشرب مية."],["Hij gaat met de fiets naar school.","هو رايح المدرسة بالعجلة."]]},{"id":6,"title":"السؤال","emoji":"❔","intro":"السؤال في الهولندي له طريقتين: تقلب الفعل، أو تبدأ بكلمة سؤال والفعل بعديها على طول.","rules":[["سؤال بـ نعم/لا","الفعل الأول وبعده الفاعل: Is dit je huis? = ده بيتك؟ Heb je tijd? = عندك وقت؟"],["كلمات السؤال","wie مين، wat إيه، waar فين، wanneer إمتى، waarom ليه، hoe إزاي، hoeveel كام، welke أنهي."],["الترتيب","كلمة السؤال + الفعل + الفاعل: Waar woon jij? = إنت ساكن فين؟ Hoe heet je? = اسمك إيه؟"],["مع حروف الجر","الحرف بيجي في الأول: Met wie spreek ik? = بتكلم مين؟ Waar kom je vandaan? = إنت منين؟"],["سؤال مؤدب","استخدم u: Kunt u mij helpen? = تقدر تساعدني؟ Mag ik iets vragen? = ممكن أسأل حاجة؟"],["مفيش do","الهولندي مش محتاج do زي الإنجليزي: Spreek jij Nederlands? = بتتكلم هولندي؟"]],"examples":[["Waar is het station?","فين المحطة؟"],["Hoeveel kost dit?","ده بكام؟"],["Wanneer begint de les?","الدرس بيبدأ إمتى؟"]]},{"id":7,"title":"النفي: niet و geen","emoji":"🚫","intro":"فيه نوعين نفي: geen قبل الأسماء، وniet لباقي الجملة. الفرق بينهم بسيط لو افتكرت إن geen = «مفيش / مش فيه».","rules":[["geen","قبل الاسم اللي قبله a أو أن بدون the: Ik heb geen auto = معنديش عربية. Dat is geen probleem = دي مش مشكلة."],["niet","مع الأفعال والصفات والظروف والأسماء المعرفة: Ik werk niet = مش بشتغل. Het is niet duur = مش غالي. Hij is niet mijn broer."],["مكان niet","بعد الفعل وقبل الصفة أو الظرف: Ik ben niet moe. ولو الجملة فيها فعلين، niet بيجي قبل الفعل التاني: Ik wil niet werken."],["niet في الآخر","لو مفيش حاجة معينة بعدها: Ik weet het niet = مش عارف."],["الاختصار","في الكلام اليومي: Ik heb geen tijd = معنديش وقت. نفي الأمر: Niet doen! = متعملش كده!"],["مهم","متحطش niet قبل الاسم لو كان بدون the: Ik heb niet auto ← Ik heb geen auto."]],"examples":[["Ik heb geen geld.","معنديش فلوس."],["Zij is niet thuis.","هي مش في البيت."],["Wij werken niet op zondag.","إحنا مش بنشتغل يوم الحد."]]},{"id":8,"title":"الأرقام والوقت والشهور","emoji":"🕐","intro":"الأرقام والوقت بيتستخدموا كل يوم: في المحل، في المواعيد، في الشغل. القاعدة الأساسية إن الساعة بتتقري بالترتيب.","rules":[["الأرقام","nul، een، twee، drie، vier، vijf، zes، zeven، acht، negen، tien، elf، twaalf. من 13 لـ 19 بزودة -tien: dertien، veertien."],["العشرات","twintig 20، dertig 30، veertig 40، vijftig 50، zestig 60، zeventig 70، tachtig 80، negentig 90، honderd 100."],["الأرقام المركبة","الوحدة قبل العشرة: eenentwintig = 21، vijfendertig = 35. يعني «واحد وعشرين» بالعكس."],["الساعة","Hoe laat is het? = الساعة كام؟ Het is drie uur = الساعة تلاتة. Het is half drie = تلاتة إلا ربع (نص التلاتة)."],["الربع","kwart over drie = تلاتة وربع. kwart voor drie = تلاتة إلا ربع."],["الأيام والشهور","maandag، dinsdag، woensdag، donderdag، vrijdag، zaterdag، zondag. والشهور: januari، februari، maart، april، mei، juni، juli، augustus، september، oktober، november، december."]],"examples":[["Het is half negen.","الساعة تمانية وتلت."],["Ik heb om tien uur een afspraak.","عندي ميعاد الساعة عشرة."],["Dat kost vijfendertig euro.","ده بخمسة وتلاتين يورو."]]},{"id":9,"title":"أخطاء شائعة وخطة المراجعة","emoji":"✅","intro":"الغلط جزء من التعلم. الأخطاء اللي تحت هي الأكثر شيوعاً عند المصريين، ولو خدت بالك منها هتبان أقوى بكتير.","rules":[["de / het","متحاولش تحفظ القاعدة كاملة. احفظ الاسم مع أداته: de tafel، het huis. الكلمة من غير de/het هتفضل ناقصة."],["ترتيب الجملة","أكبر غلطة: نقل ترتيب العربي أو الإنجليزي. الفعل دايماً تاني: Vandaag ga ik naar school، مش Vandaag ik ga."],["نطق g","الـ g مش جيم مصرية. طلّعها من الزور زي الغين المخففة، وإلا goed هتبقى «جود» ومش هتفهم."],["niet / geen","افتكر: geen مع الاسم بدون the، niet مع كل حاجة تانية."],["المراجعة","خطة بسيطة: كل يوم 10 كلمات + 5 دقايق نطق بصوت عالي، وكل أسبوع فصل كامل من التطبيق + اختباره."],["الاستخدام","اتكلم من أول يوم، حتى لو بجمل قصيرة: Ik wil koffie. Waar is de bus? الغلط في الكلام أحسن من السكوت."]],"examples":[["Ik ga vandaag naar de markt.","أنا رايح السوق النهاردة."],["Ik heb geen tijd, sorry.","معنديش وقت، آسف."],["Kunt u langzamer praten?","تقدر تتكلم أبطأ؟"]]}]};
+const LS = 'hollandi500.v1';
+const ALL = [];
+DATA.chapters.forEach(c => c.words.forEach((w,i)=>ALL.push({id:c.id+':'+i, c:c.id, nl:w[0], ar:w[1], pr:w[2], em:w[3]})));
+const CHAPTER = {}; DATA.chapters.forEach(c=>CHAPTER[c.id]=c);
+const WORD = {}; ALL.forEach(w=>WORD[w.id]=w);
+
+let S = load();
+function load(){
+  try{ const s = JSON.parse(localStorage.getItem(LS)||'{}'); return {learned:s.learned||{}, quiz:s.quiz||{}, last:s.last||{c:1}, seen:s.seen||0}; }
+  catch(e){ return {learned:{},quiz:{},last:{c:1},seen:0}; }
+}
+function save(){ try{ localStorage.setItem(LS, JSON.stringify(S)); }catch(e){} }
+function learnedCount(cid){ return ALL.filter(w=>w.c===cid && S.learned[w.id]).length }
+function totalLearned(){ return Object.keys(S.learned).length }
+
+const esc = s => String(s).replace(/[&<>"']/g, m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+function toast(msg){ const t=document.getElementById('toast'); t.textContent=msg; t.classList.add('show'); clearTimeout(t._x); t._x=setTimeout(()=>t.classList.remove('show'),2200); }
+
+/* ---------- speech ---------- */
+let voice=null, voicesReady=false;
+function pickVoice(){
+  const vs = speechSynthesis.getVoices()||[];
+  voice = vs.find(v=>/^nl(-|_)/i.test(v.lang)) || vs.find(v=>/dutch|nederlands/i.test(v.name)) || null;
+  voicesReady = vs.length>0;
+}
+if('speechSynthesis' in window){ pickVoice(); speechSynthesis.onvoiceschanged = pickVoice; }
+function speak(text){
+  if(!('speechSynthesis' in window)){ toast('الصوت مش مدعوم على المتصفح ده'); return; }
+  try{
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang='nl-NL'; u.rate=.88; if(voice) u.voice=voice;
+    speechSynthesis.speak(u);
+    if(!voice && voicesReady) toast('مفيش صوت هولندي على الجهاز — هنطق بأقرب صوت متاح');
+  }catch(e){ toast('مش قادر أشغل الصوت'); }
+}
+
+/* ---------- router ---------- */
+function go(h){ location.hash = h; }
+window.addEventListener('hashchange', render);
+function parts(){ return (location.hash||'#/').replace(/^#\/?/,'').split('/').filter(Boolean); }
+function render(){
+  const p = parts(), app = document.getElementById('app');
+  window.scrollTo({top:0});
+  let navOn='home';
+  if(p[0]==='chapter'||p[0]==='cards'||p[0]==='quiz') navOn='home';
+  else if(p[0]==='search') navOn='search';
+  else if(p[0]==='convs'||p[0]==='conv') navOn='convs';
+  else if(p[0]==='grammar'||p[0]==='gram') navOn='grammar';
+  else if(p[0]==='about') navOn='about';
+  if(!p.length) app.innerHTML = viewHome();
+  else if(p[0]==='chapter') app.innerHTML = viewChapter(+p[1]);
+  else if(p[0]==='cards') app.innerHTML = viewCards(+p[1]);
+  else if(p[0]==='quiz') app.innerHTML = viewQuiz(+p[1]);
+  else if(p[0]==='search') app.innerHTML = viewSearch();
+  else if(p[0]==='convs') app.innerHTML = viewConvs();
+  else if(p[0]==='conv') app.innerHTML = viewConv(+p[1], +p[2]);
+  else if(p[0]==='grammar') app.innerHTML = viewGrammar();
+  else if(p[0]==='gram') app.innerHTML = viewGram(+p[1]);
+  else if(p[0]==='about') app.innerHTML = viewAbout();
+  else app.innerHTML = viewHome();
+  renderNav(navOn);
+  if(p[0]==='cards') initCards(+p[1]);
+  if(p[0]==='quiz') initQuiz(+p[1]);
+  if(p[0]==='search') initSearch();
+  window.__view = p[0]||'home';
+}
+function renderNav(on){
+  const items=[['home','#/','🏠','الرئيسية'],['search','#/search','🔍','بحث'],['convs','#/convs','💬','محادثات'],['grammar','#/grammar','📐','قواعد'],['about','#/about','👤','عن التطبيق']];
+  document.getElementById('nav').innerHTML = items.map(([k,h,e,t])=>`<a href="${h}" class="${on===k?'on':''}"><span class="i">${e}</span><span>${t}</span></a>`).join('');
+}
+
+/* ---------- home ---------- */
+function viewHome(){
+  const tot=totalLearned(), pct=Math.round(tot/500*100);
+  const lastId = S.last.c && CHAPTER[S.last.c] ? S.last.c : 1;
+  const lc = CHAPTER[lastId];
+  const dash = 2*Math.PI*40, off = dash*(1-pct/100);
+  const dayWord = ALL[new Date().getFullYear()*372 + new Date().getMonth()*31 + new Date().getDate() % ALL.length];
+  const w = ALL[((new Date().getDate()+new Date().getMonth()*30)*7)%ALL.length];
+  return `
+  <section class="hero fade">
+    <div class="hero-top">
+      <div class="ring"><svg width="92" height="92" viewBox="0 0 92 92">
+        <circle cx="46" cy="46" r="40" fill="none" stroke="rgba(255,255,255,.16)" stroke-width="8"/>
+        <circle cx="46" cy="46" r="40" fill="none" stroke="#F2A15E" stroke-width="8" stroke-linecap="round"
+          stroke-dasharray="${dash}" stroke-dashoffset="${off}"/></svg>
+        <div class="val"><div><b>${tot}</b><span>من ٥٠٠</span></div></div>
+      </div>
+      <div>
+        <h2>${tot? 'كمّل من حيث ما وقفت':'أهلاً بيك 👋'}</h2>
+        <p>${tot? `حفظت ${tot} كلمة · ${pct}% من الكتاب` : '٥٠٠ كلمة · ١٦ فصل · ٤٨ محادثة · ٩ صفحات قواعد'}</p>
+      </div>
+    </div>
+    <div class="cta">
+      <button class="btn btn-p" onclick="go('#/cards/${lastId}')">▶ بطاقات ${esc(lc.name)}</button>
+      <button class="btn btn-g" onclick="go('#/quiz/${lastId}')">اختبار سريع</button>
+    </div>
+    <div class="credit">إعداد: <b>الباشمهندس محمد المهدي</b></div>
+  </section>
+
+  <div class="tiles stagger">
+    <a class="tile" href="#/cards/${lastId}"><span class="e">🗂️</span><span class="t">بطاقات</span></a>
+    <a class="tile" href="#/quiz/${lastId}"><span class="e">✅</span><span class="t">اختبار</span></a>
+    <a class="tile" href="#/search"><span class="e">🔍</span><span class="t">بحث</span></a>
+    <a class="tile" href="#/convs"><span class="e">💬</span><span class="t">محادثات</span></a>
+  </div>
+
+  <div class="sect"><h3>كلمة النهاردة</h3><span>اسمعها مرة، وكررها ٣ مرات</span></div>
+  <div class="w fade">
+    <div class="em">${w.em}</div>
+    <div class="mid"><div class="nl">${esc(w.nl)}</div><div class="ar">${esc(w.ar)}</div><div class="pr">${esc(w.pr)}</div></div>
+    <div class="act"><button class="mini" onclick="speak('${esc(w.nl).replace(/'/g,"\\'")}')">🔊</button></div>
+  </div>
+
+  <div class="sect"><h3>الفصول</h3><span>${DATA.chapters.length} فصل</span></div>
+  <div class="chapters stagger">
+    ${DATA.chapters.map(c=>{
+      const l=learnedCount(c.id), p=Math.round(l/c.words.length*100);
+      return `<a class="ch" href="#/chapter/${c.id}" style="--ac:${c.color}">
+        <div class="top"><div class="e">${c.emoji}</div><h4>${c.id}. ${esc(c.name)}</h4></div>
+        <div class="n">${c.words.length} كلمة · ${l} محفوظة</div>
+        <div class="bar"><i style="width:${p}%"></i></div>
+      </a>`}).join('')}
+  </div>`;
+}
+
+/* ---------- chapter ---------- */
+function viewChapter(id){
+  const c = CHAPTER[id]; if(!c) return `<p>الفصل مش موجود</p>`;
+  const l = learnedCount(id), p = Math.round(l/c.words.length*100);
+  return `
+  <a class="back" href="#/">‹ الرئيسية</a>
+  <section class="chhead fade" style="--ac:${c.color}">
+    <div class="e">${c.emoji}</div>
+    <h2>الفصل ${c.id}: ${esc(c.name)}</h2>
+    <p>${c.words.length} كلمة · حفظت ${l} (${p}%)</p>
+    <div class="row">
+      <button class="btn" onclick="go('#/cards/${id}')">🗂️ بطاقات</button>
+      <button class="btn" onclick="go('#/quiz/${id}')">✅ اختبار</button>
+      <button class="btn" onclick="go('#/convs')">💬 المحادثة</button>
+    </div>
+  </section>
+  <div class="sect"><h3>الكلمات</h3><span>اضغط 🔊 تسمع النطق</span></div>
+  <div class="list stagger">
+    ${c.words.map((w,i)=>{
+      const wid=id+':'+i, on=S.learned[wid];
+      return `<div class="w">
+        <div class="em">${w[3]}</div>
+        <div class="mid"><div class="nl">${esc(w[0])}</div><div class="ar">${esc(w[1])}</div><div class="pr">${esc(w[2])}</div></div>
+        <div class="act">
+          <button class="mini" onclick="speak('${esc(w[0]).replace(/'/g,"\\'")}')">🔊</button>
+          <button class="mini ${on?'on':''}" onclick="toggleLearn('${wid}',this)">${on?'✓':'＋'}</button>
+        </div>
+      </div>`}).join('')}
+  </div>`;
+}
+function toggleLearn(wid, el){
+  if(S.learned[wid]) delete S.learned[wid]; else S.learned[wid]=Date.now();
+  save();
+  el.classList.toggle('on'); el.textContent = S.learned[wid]?'✓':'＋';
+}
+
+/* ---------- flashcards ---------- */
+let CARD = {list:[], i:0, flipped:false};
+function initCards(id){
+  const c = CHAPTER[id]; if(!c) return;
+  S.last.c = id; save();
+  CARD = {list:c.words.map((w,i)=>({wid:id+':'+i, w})), i:0, flipped:false, id};
+  paintCard();
+}
+function paintCard(){
+  const stage = document.getElementById('stage'); if(!stage) return;
+  const it = CARD.list[CARD.i]; if(!it) return;
+  const w = it.w, on = S.learned[it.wid];
+  stage.innerHTML = `
+    <div class="count">${CARD.i+1} / ${CARD.list.length} · ${esc(CHAPTER[CARD.id].name)}</div>
+    <div class="card-stage">
+      <div class="flip ${CARD.flipped?'back':''}" onclick="flipCard()">
+        <div class="face">
+          <div class="em">${w[3]}</div>
+          <div class="nl">${esc(w[0])}</div>
+          <div class="hint">اضغط الكارت تشوف المعنى والنطق</div>
+        </div>
+        <div class="face two">
+          <div class="ar">${esc(w[1])}</div>
+          <div class="pr">${esc(w[2])}</div>
+          <div class="nl" style="font-size:18px;opacity:.6">${esc(w[0])}</div>
+          <div class="hint">${on?'محفوظة ✓':'لسه مش محفوظة'}</div>
+        </div>
+      </div>
+    </div>
+    <div class="cardbar">
+      <button class="cbtn again" onclick="markCard(false)">لسه</button>
+      <button class="mini" style="width:48px;height:48px;font-size:18px" onclick="speak('${esc(w[0]).replace(/'/g,"\\'")}')">🔊</button>
+      <button class="cbtn good" onclick="markCard(true)">حفظتها ✓</button>
+    </div>
+    <div style="text-align:center;margin-top:6px">
+      <button class="btn btn-o" onclick="shuffleCards()">🔀 ترتيب عشوائي</button>
+      <button class="btn btn-o" onclick="go('#/quiz/${CARD.id}')">✅ اختبر نفسك</button>
+    </div>`;
+}
+function flipCard(){ CARD.flipped=!CARD.flipped; paintCard(); }
+function markCard(ok){
+  const it = CARD.list[CARD.i];
+  if(ok){ S.learned[it.wid]=Date.now(); save(); }
+  if(CARD.i < CARD.list.length-1){ CARD.i++; CARD.flipped=false; paintCard(); }
+  else {
+    const l = learnedCount(CARD.id);
+    document.getElementById('stage').innerHTML = `
+      <div class="score fade"><div style="font-size:44px">🎉</div>
+      <h3 style="margin:8px 0">خلصت بطاقات ${esc(CHAPTER[CARD.id].name)}</h3>
+      <p style="color:var(--muted);font-size:13px">حفظت ${l} من ${CHAPTER[CARD.id].words.length} كلمة في الفصل</p>
+      <div style="display:flex;gap:8px;justify-content:center;margin-top:16px;flex-wrap:wrap">
+        <button class="btn btn-p" onclick="go('#/quiz/${CARD.id}')">اختبر نفسك</button>
+        <button class="btn btn-o" onclick="initCards(${CARD.id})">أعد البطاقات</button>
+        <button class="btn btn-o" onclick="go('#/chapter/${CARD.id}')">رجوع للفصل</button>
+      </div></div>`;
+  }
+}
+function shuffleCards(){
+  for(let i=CARD.list.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [CARD.list[i],CARD.list[j]]=[CARD.list[j],CARD.list[i]]; }
+  CARD.i=0; CARD.flipped=false; paintCard(); toast('اتخلطت ✅');
+}
+function viewCards(id){
+  const c=CHAPTER[id]; if(!c) return '<p>الفصل مش موجود</p>';
+  return `<a class="back" href="#/chapter/${id}">‹ ${esc(c.name)}</a><div id="stage"></div>`;
+}
+
+/* ---------- quiz ---------- */
+let Q = {qs:[], i:0, right:0, locked:false};
+function initQuiz(id){
+  const c = CHAPTER[id]; if(!c) return;
+  S.last.c = id; save();
+  const pool = c.words.map((w,i)=>({wid:id+':'+i, w}));
+  const others = ALL.filter(w=>w.c!==id);
+  const pick = shuffle(pool.slice()).slice(0, Math.min(6, pool.length));
+  Q = {id, i:0, right:0, locked:false, qs: pick.map((it,idx)=>{
+    const toArabic = idx%2===0;
+    const distract = shuffle(others.filter(o=>o.ar!==it.w[1] && o.nl!==it.w[0]).slice()).slice(0,3);
+    const opts = shuffle([{t:it.w[1], ok:true, pr:it.w[2], nl:it.w[0]}, ...distract.map(d=>({t:toArabic?d.ar:d.nl, ok:false, pr:d.pr, nl:d.nl}))]);
+    return {it, toArabic, opts};
+  })};
+  paintQuiz();
+}
+function shuffle(a){ for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; }
+function paintQuiz(){
+  const st = document.getElementById('stage'); if(!st) return;
+  if(Q.i>=Q.qs.length) return paintScore();
+  const q = Q.qs[Q.i], w = q.it.w;
+  st.innerHTML = `
+    <div class="qhead"><span>سؤال ${Q.i+1} من ${Q.qs.length}</span><span>صح: ${Q.right}</span></div>
+    <div class="bar" style="margin-bottom:14px"><i style="width:${Q.i/Q.qs.length*100}%;background:${CHAPTER[Q.id].color}"></i></div>
+    <div class="qcard fade">
+      <div class="em">${w[3]}</div>
+      <div class="${q.toArabic?'nl':''}" style="font-size:${q.toArabic?'26px':'22px'};font-weight:900;margin-top:6px">${esc(q.toArabic?w[0]:w[1])}</div>
+      <div class="q">${q.toArabic?'اختر المعنى الصحيح':'اختر الكلمة الهولندية الصحيحة'}</div>
+    </div>
+    <div id="opts">
+      ${q.opts.map((o,i)=>`<button class="opt" data-i="${i}" onclick="answer(${i})"><span class="${q.toArabic?'':'nl'}">${esc(o.t)}</span></button>`).join('')}
+    </div>`;
+}
+function answer(i){
+  if(Q.locked) return; Q.locked=true;
+  const q = Q.qs[Q.i], btns = document.querySelectorAll('.opt');
+  const ok = q.opts[i].ok;
+  btns.forEach((b,j)=>{ if(q.opts[j].ok) b.classList.add('correct'); });
+  if(!ok) btns[i].classList.add('wrong');
+  if(ok){ Q.right++; speak(q.it.w[0]); }
+  setTimeout(()=>{ Q.i++; Q.locked=false; paintQuiz(); }, ok?700:1200);
+}
+function paintScore(){
+  const c = CHAPTER[Q.id], pct = Math.round(Q.right/Q.qs.length*100);
+  const prev = S.quiz[Q.id]||{best:0};
+  const best = Math.max(prev.best||0, pct);
+  S.quiz[Q.id] = {best, last:pct, at:Date.now()}; save();
+  const msg = pct===100?'ممتاز! كله صح 🎉' : pct>=70?'حلو جداً، كمّل كده 💪' : pct>=40?'كويس، راجع الفصل تاني':'متزعلش، البطاقات هتساعدك';
+  document.getElementById('stage').innerHTML = `
+    <div class="score fade">
+      <div style="font-size:40px">${pct===100?'🏆':pct>=70?'🎯':'📚'}</div>
+      <div class="big">${Q.right} / ${Q.qs.length}</div>
+      <p style="margin:4px 0 0;color:var(--muted);font-size:13px">${msg}</p>
+      <p style="font-size:12px;color:var(--muted)">أفضل نتيجة في ${esc(c.name)}: ${best}%</p>
+      <div style="display:flex;gap:8px;justify-content:center;margin-top:16px;flex-wrap:wrap">
+        <button class="btn btn-p" onclick="initQuiz(${Q.id})">اختبار تاني</button>
+        <button class="btn btn-o" onclick="go('#/cards/${Q.id}')">راجع بالبطاقات</button>
+        <button class="btn btn-o" onclick="go('#/chapter/${Q.id}')">الفصل</button>
+      </div>
+    </div>`;
+}
+function viewQuiz(id){
+  const c=CHAPTER[id]; if(!c) return '<p>الفصل مش موجود</p>';
+  return `<a class="back" href="#/chapter/${id}">‹ ${esc(c.name)}</a><div id="stage"></div>`;
+}
+
+/* ---------- search ---------- */
+function viewSearch(){
+  return `
+  <div class="sect" style="margin-top:16px"><h3>بحث</h3><span>٥٠٠ كلمة</span></div>
+  <input class="search" id="q" placeholder="اكتب بالهولندي أو بالعربي… مثال: huis أو بيت" autocomplete="off">
+  <div id="res" style="margin-top:14px"></div>`;
+}
+function initSearch(){
+  const el = document.getElementById('q');
+  const paint = ()=>{
+    const q = (el.value||'').trim().toLowerCase();
+    const box = document.getElementById('res');
+    if(!q){ box.innerHTML = `<p style="color:var(--muted);font-size:13px">اكتب أي حاجة، أو دوس على الفصل من الرئيسية.</p>`; return; }
+    const hits = ALL.filter(w=>w.nl.toLowerCase().includes(q)||w.ar.includes(q)||w.pr.includes(q)).slice(0,60);
+    box.innerHTML = hits.length? `<p style="color:var(--muted);font-size:12px;margin:0 0 8px">${hits.length} نتيجة</p>` + hits.map(w=>{
+      const on=S.learned[w.id];
+      return `<div class="w"><div class="em">${w.em}</div>
+        <div class="mid"><div class="nl">${esc(w.nl)}</div><div class="ar">${esc(w.ar)}</div><div class="pr">${esc(w.pr)} · الفصل ${w.c}</div></div>
+        <div class="act"><button class="mini" onclick="speak('${esc(w.nl).replace(/'/g,"\\'")}')">🔊</button>
+        <button class="mini ${on?'on':''}" onclick="toggleLearn('${w.id}',this)">${on?'✓':'＋'}</button></div></div>`;
+    }).join('') : `<p style="color:var(--muted);font-size:13px">مفيش نتايج للكلمة دي.</p>`;
+  };
+  el.addEventListener('input', paint); paint(); el.focus();
+}
+
+/* ---------- conversations ---------- */
+function viewConvs(){
+  const rows = [];
+  DATA.chapters.forEach(c=>c.convs.forEach((cv,ci)=>rows.push({c,cv,ci})));
+  return `<div class="sect" style="margin-top:16px"><h3>المحادثات</h3><span>${rows.length} محادثة جاهزة</span></div>
+  <div class="stagger">${rows.map(r=>`<a class="conv" href="#/conv/${r.c.id}/${r.ci}">
+    <div class="e">${r.c.emoji}</div>
+    <div style="flex:1"><div style="font-weight:800;font-size:14px">${esc(r.cv.title)}</div>
+    <div style="font-size:11.5px;color:var(--muted)">الفصل ${r.c.id}: ${esc(r.c.name)} · ${r.cv.lines.length} سطر</div></div>
+    <div style="color:var(--muted)">›</div></a>`).join('')}</div>`;
+}
+function viewConv(cid, idx){
+  const c = CHAPTER[cid]; const cv = c && c.convs[idx]; if(!cv) return '<p>المحادثة مش موجودة</p>';
+  return `<a class="back" href="#/convs">‹ كل المحادثات</a>
+  <section class="chhead fade" style="--ac:${c.color}">
+    <div class="e">💬</div><h2>${esc(cv.title)}</h2><p>الفصل ${c.id}: ${esc(c.name)}</p>
+    <div class="row"><button class="btn" onclick="playConv(${cid},${idx})">▶ اسمع المحادثة</button></div>
+  </section>
+  <div class="list">${cv.lines.map((l,i)=>`<div class="line">
+    <div class="nl"><button class="sp" onclick="speak('${esc(l[0]).replace(/'/g,"\\'")}')">🔊</button><span>${esc(l[0])}</span></div>
+    <div class="ar">${esc(l[1])}</div></div>`).join('')}</div>`;
+}
+function playConv(cid, idx){
+  const c = CHAPTER[cid], cv = c.convs[idx];
+  if(!('speechSynthesis' in window)){ toast('الصوت مش مدعوم'); return; }
+  speechSynthesis.cancel();
+  cv.lines.forEach(l=>{
+    const u=new SpeechSynthesisUtterance(l[0]); u.lang='nl-NL'; u.rate=.85; if(voice)u.voice=voice; speechSynthesis.speak(u);
+  });
+}
+
+/* ---------- grammar ---------- */
+function viewGrammar(){
+  return `<div class="sect" style="margin-top:16px"><h3>القواعد</h3><span>٩ صفحات من الصفر</span></div>
+  <div class="stagger">${DATA.grammar.map(g=>`<a class="conv" href="#/gram/${g.id}">
+    <div class="e">${g.emoji}</div><div style="flex:1"><div style="font-weight:800;font-size:14px">${g.id}. ${esc(g.title)}</div>
+    <div style="font-size:11.5px;color:var(--muted)">${g.rules.length} نقطة · أمثلة</div></div><div style="color:var(--muted)">›</div></a>`).join('')}</div>`;
+}
+function viewGram(id){
+  const g = DATA.grammar.find(x=>x.id===id); if(!g) return '<p>مش موجود</p>';
+  return `<a class="back" href="#/grammar">‹ القواعد</a>
+  <section class="chhead fade" style="--ac:#3E8FB0"><div class="e">${g.emoji}</div><h2>${esc(g.title)}</h2><p>صفحة ${g.id} من ${DATA.grammar.length}</p></section>
+  <div class="gram" style="margin-top:14px"><p style="margin:0 0 6px;font-size:13.5px;color:var(--ink-2)">${esc(g.intro)}</p></div>
+  <div class="gram">${g.rules.map(r=>`<div class="r"><b>${esc(r[0])}</b>${esc(r[1])}</div>`).join('')}</div>
+  <div class="gram"><h4>أمثلة</h4>${g.examples.map(e=>`<div class="ex"><div class="nl" style="font-weight:800;font-size:14px">${esc(e[0])}</div><div class="ar">${esc(e[1])}</div></div>`).join('')}</div>`;
+}
+
+/* ---------- about ---------- */
+function viewAbout(){
+  const tot=totalLearned();
+  return `<section class="about fade" style="margin-top:18px">
+    <div class="seal">N</div>
+    <h2 style="font-size:20px">هولندي ٥٠٠ · المستوى الأول</h2>
+    <p style="color:var(--muted);font-size:13px;margin:6px 0 14px">تطبيق لتعلم الهولندي من الصفر: ٥٠٠ كلمة بالنطق العربي والمعنى والصورة، ١٦ فصل، محادثات جاهزة، و٩ صفحات قواعد.</p>
+    <div style="border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:14px 0;margin:14px 0">
+      <div style="font-size:12px;color:var(--muted)">إعداد</div>
+      <div style="font-size:19px;font-weight:900;margin-top:2px">الباشمهندس محمد المهدي</div>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;text-align:center">
+      <div><div style="font-size:22px;font-weight:900">${tot}</div><div style="font-size:11px;color:var(--muted)">كلمة حفظتها</div></div>
+      <div><div style="font-size:22px;font-weight:900">${Math.round(tot/5)}%</div><div style="font-size:11px;color:var(--muted)">من الكتاب</div></div>
+    </div>
+    <div style="display:flex;gap:8px;justify-content:center;margin-top:16px;flex-wrap:wrap">
+      <button class="btn btn-o" onclick="speak('Hallo, ik leer Nederlands.')">🔊 جرّب الصوت</button>
+      <button class="btn btn-o" onclick="resetAll()">🧹 تصفير التقدم</button>
+    </div>
+    <p style="font-size:10.5px;color:var(--muted);margin-top:18px">الإصدار الأول · ٢٠٢٦ · التطبيق شغال أوفلاين بعد أول تحميل</p>
+  </section>`;
+}
+function resetAll(){
+  if(!confirm('هتمسح كل التقدم والنتايج. متأكد؟')) return;
+  S = {learned:{},quiz:{},last:{c:1},seen:0}; save(); render(); toast('اتصفّر ✅');
+}
+
+/* ---------- boot ---------- */
+document.getElementById('btnAudioTest').addEventListener('click', ()=>speak('Hallo, welkom bij de Nederlandse woorden.'));
+render();
+if('serviceWorker' in navigator){ window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{})); }
+</script>
+</body>
+</html>
