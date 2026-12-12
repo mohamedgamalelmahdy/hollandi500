@@ -1,0 +1,783 @@
+const DATA = window.__DATA__;
+const LS = 'hollandi500.v2';
+const LEVELS = DATA.levels;
+const ALL = [];
+DATA.chapters.forEach(c => c.words.forEach((w,i)=>ALL.push({id:c.id+':'+i, c:c.id, lvl:c.level, nl:w[0], ar:w[1], pr:w[2], em:w[3]})));
+const CHAPTER = {}; DATA.chapters.forEach(c=>CHAPTER[c.id]=c);
+const LEVEL = {}; LEVELS.forEach(l=>LEVEL[l.code]=l);
+const W5 = (DATA.w5k||[]).map((w,i)=>({i, id:'W5K:'+i, nl:w[0], ar:w[1], pr:w[2], em:w[3], ex:w[4], exa:w[5]}));
+const lvlChapters = code => DATA.chapters.filter(c=>c.level===code);
+const lvlGrammar = code => DATA.grammar.filter(g=>g.level===code);
+const firstChapter = code => (lvlChapters(code)[0]||DATA.chapters[0]).id;
+function curLevel(){ return (S.cur && LEVEL[S.cur]) ? S.cur : LEVELS[0].code; }
+const WORD = {}; ALL.forEach(w=>WORD[w.id]=w);
+
+let S = load();
+function load(){
+  try{ const s = JSON.parse(localStorage.getItem(LS)||'{}'); return {learned:s.learned||{}, quiz:s.quiz||{}, last:s.last||{}, seen:s.seen||0, cur:s.cur||'A1', streak:s.streak||{n:0,last:''}}; }
+  catch(e){ return {learned:{},quiz:{},last:{},seen:0,cur:'A1',streak:{n:0,last:''}}; }
+}
+function save(){ try{ localStorage.setItem(LS, JSON.stringify(S)); }catch(e){} }
+function learnedCount(cid){ return ALL.filter(w=>w.c===cid && S.learned[w.id]).length }
+function totalLearned(){ return Object.keys(S.learned).length }
+
+const esc = s => String(s).replace(/[&<>"']/g, m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+function toast(msg){ const t=document.getElementById('toast'); t.textContent=msg; t.classList.add('show'); clearTimeout(t._x); t._x=setTimeout(()=>t.classList.remove('show'),2200); }
+
+/* ---------- speech ---------- */
+let voice=null, voicesReady=false;
+function pickVoice(){
+  const vs = speechSynthesis.getVoices()||[];
+  voice = vs.find(v=>/^nl(-|_)/i.test(v.lang)) || vs.find(v=>/dutch|nederlands/i.test(v.name)) || null;
+  voicesReady = vs.length>0;
+}
+if('speechSynthesis' in window){ pickVoice(); speechSynthesis.onvoiceschanged = pickVoice; }
+function speak(text){
+  if(window.AndroidTTS && window.AndroidTTS.speak){ try{ window.AndroidTTS.speak(text); return; }catch(e){} }
+  if(!('speechSynthesis' in window)){ toast('الصوت مش مدعوم على المتصفح ده'); return; }
+  try{
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang='nl-NL'; u.rate=.88; if(voice) u.voice=voice;
+    speechSynthesis.speak(u);
+    if(!voice && voicesReady) toast('مفيش صوت هولندي على الجهاز — هنطق بأقرب صوت متاح');
+  }catch(e){ toast('مش قادر أشغل الصوت'); }
+}
+
+/* ---------- router ---------- */
+function go(h){ location.hash = h; }
+window.addEventListener('hashchange', render);
+function parts(){ return (location.hash||'#/').replace(/^#\/?/,'').split('/').filter(Boolean); }
+function render(){
+  const p = parts(), app = document.getElementById('app');
+  window.scrollTo({top:0});
+  let navOn='home';
+  if(p[0]==='chapter'||p[0]==='cards'||p[0]==='quiz') navOn='home';
+  else if(p[0]==='search') navOn='search';
+  else if(p[0]==='convs'||p[0]==='conv') navOn='convs';
+  else if(p[0]==='grammar'||p[0]==='gram') navOn='grammar';
+  else if(p[0]==='about') navOn='about';
+  else if(p[0]==='ads'||p[0]==='ad'||p[0]==='listen'||p[0]==='write') navOn='home';
+  else if(p[0]==='w5k'||p[0]==='w5kcards') navOn='home';
+  if(!p.length) app.innerHTML = viewHome();
+  else if(p[0]==='chapter') app.innerHTML = viewChapter(p[1]);
+  else if(p[0]==='cards') app.innerHTML = viewCards(p[1]);
+  else if(p[0]==='quiz') app.innerHTML = viewQuiz(p[1]);
+  else if(p[0]==='search') app.innerHTML = viewSearch();
+  else if(p[0]==='convs') app.innerHTML = viewConvs(p[1]||curLevel());
+  else if(p[0]==='conv') app.innerHTML = viewConv(p[1], +p[2]);
+  else if(p[0]==='grammar') app.innerHTML = viewGrammar(p[1]||curLevel());
+  else if(p[0]==='gram') app.innerHTML = viewGram(p[1]);
+  else if(p[0]==='listen') app.innerHTML = viewListen(p[1]);
+  else if(p[0]==='write') app.innerHTML = viewWrite(p[1]);
+  else if(p[0]==='ads') app.innerHTML = viewAds(p[1]||curLevel());
+  else if(p[0]==='ad') app.innerHTML = viewAd(p[1]||curLevel(), +p[2]);
+  else if(p[0]==='w5k') app.innerHTML = viewW5k(p[1]||'');
+  else if(p[0]==='w5kcards') app.innerHTML = viewW5kCards();
+  else if(p[0]==='about') app.innerHTML = viewAbout();
+  else app.innerHTML = viewHome();
+  renderNav(navOn);
+  if(p[0]==='cards') initCards(p[1]);
+  if(p[0]==='quiz') initQuiz(p[1]);
+  if(p[0]==='listen') initListen(p[1]);
+  if(p[0]==='write') initWrite(p[1]);
+  if(p[0]==='w5k') initW5k();
+  if(p[0]==='w5kcards') initW5kCards();
+  if(p[0]==='ads') ADL = adsOf(p[1]||curLevel());
+  if(p[0]==='ad') ADL = adsOf(p[1]||curLevel());
+  if(p[0]==='search') initSearch();
+  window.__view = p[0]||'home';
+}
+function renderNav(on){
+  const L=curLevel();
+  const items=[['home','#/','home','الرئيسية'],['search','#/search','search','بحث'],['convs','#/convs/'+L,'chat','محادثات'],['grammar','#/grammar/'+L,'book','قواعد'],['about','#/about','user','عن التطبيق']];
+  document.getElementById('nav').innerHTML = items.map(([k,h,e,t])=>`<a href="${h}" class="${on===k?'on':''}"><span class="i">${ico(e,20)}</span><span>${t}</span></a>`).join('');
+}
+
+/* ---------- home ---------- */
+function levelPct(code){
+  const chs=lvlChapters(code); const tot=chs.reduce((a,c)=>a+c.words.length,0);
+  const done=chs.reduce((a,c)=>a+learnedCount(c.id),0);
+  return {tot, done, pct: tot? Math.round(done/tot*100):0};
+}
+function viewHome(){
+  const L=curLevel(), lv=LEVEL[L];
+  const st=levelPct(L), tot=totalLearned(), pctAll=Math.round(tot/2000*100);
+  const lastId = (S.last.c && CHAPTER[S.last.c] && CHAPTER[S.last.c].level===L) ? S.last.c : firstChapter(L);
+  const lc = CHAPTER[lastId];
+  const dash = 2*Math.PI*40, off = dash*(1-st.pct/100);
+  const w = ALL[((new Date().getDate()+new Date().getMonth()*30)*7)%ALL.length];
+  const chs = lvlChapters(L);
+  return `
+  <div class="lvlrow">${LEVELS.map(l=>`<button class="lvlbtn ${l.code===L?'on':''}" style="--lc:${l.color}" onclick="setLevel('${l.code}')">
+      <b>${l.code}</b><span>${l.title.replace('المستوى ','')}</span></button>`).join('')}</div>
+  <section class="hero fade">
+    <div class="hero-top">
+      <div class="ring"><svg width="92" height="92" viewBox="0 0 92 92">
+        <circle cx="46" cy="46" r="40" fill="none" stroke="rgba(255,255,255,.16)" stroke-width="8"/>
+        <circle cx="46" cy="46" r="40" fill="none" stroke="#F2A15E" stroke-width="8" stroke-linecap="round"
+          stroke-dasharray="${dash}" stroke-dashoffset="${off}"/></svg>
+        <div class="val"><div><b>${st.done}</b><span>من ${st.tot}</span></div></div>
+      </div>
+      <div>
+        <h2>${lv.title} · ${L}</h2>
+        <p>${st.done? `حفظت ${st.done} كلمة في المستوى ده (${st.pct}%)` : `${chs.length} فصل · ${st.tot} كلمة · محادثات وقواعد`}</p>
+      </div>
+    </div>
+    <div class="cta">
+      <button class="btn btn-p" onclick="go('#/cards/${lastId}')">▶ بطاقات ${esc(lc.name)}</button>
+      <button class="btn btn-g" onclick="go('#/quiz/${lastId}')">اختبار سريع</button>
+    </div>
+    <div class="credit">إعداد: <b>الباشمهندس محمد المهدي</b> · ${tot} كلمة محفوظة من ${ALL.length}</div>
+  </section>
+
+  <div class="tiles stagger">
+    <a class="tile" href="#/cards/${lastId}"><span class="e">${ico('cards',21)}</span><span class="t">بطاقات</span></a>
+    <a class="tile" href="#/quiz/${lastId}"><span class="e">${ico('check',21)}</span><span class="t">اختبار</span></a>
+    <a class="tile" href="#/listen/${lastId}"><span class="e">${ico('ear',21)}</span><span class="t">استماع</span></a>
+    <a class="tile" href="#/write/${lastId}"><span class="e">${ico('pen',21)}</span><span class="t">كتابة</span></a>
+    <a class="tile" href="#/search"><span class="e">${ico('search',21)}</span><span class="t">بحث</span></a>
+    <a class="tile" href="#/convs/${L}"><span class="e">${ico('chat',21)}</span><span class="t">محادثات</span></a>
+    <a class="tile" href="#/grammar/${L}"><span class="e">${ico('compass',21)}</span><span class="t">قواعد</span></a>
+    <a class="tile" href="#/ads/${L}"><span class="e">${ico('tv',21)}</span><span class="t">إعلانات</span></a>
+  </div>
+
+  <div class="sect"><h3>كلمة النهاردة</h3><span>اسمعها مرة، وكررها 3 مرات</span></div>
+  <div class="w fade">
+    <div class="em">${w.em}</div>
+    <div class="mid"><div class="nl">${esc(w.nl)}</div><div class="ar">${esc(w.ar)}</div><div class="pr">${esc(w.pr)} · ${w.lvl}</div></div>
+    <div class="act"><button class="mini" onclick="speak('${esc(w.nl).replace(/'/g,"\\'")}')">🔊</button></div>
+  </div>
+
+  <a class="w5kcard" href="#/w5k">
+    <div class="w5kin">
+      <div class="w5kem">${ico('book',22)}</div>
+      <div style="flex:1">
+        <div class="w5kt">5000 كلمة شائعة</div>
+        <div class="w5ks">${W5.length} كلمة دلوقتي · كل كلمة بجملة مثال ونطق</div>
+        <div class="bar" style="margin-top:8px;background:rgba(255,255,255,.25)"><i style="width:${W5.length?Math.round(W5.filter(w=>S.learned[w.id]).length/W5.length*100):0}%;background:#fff"></i></div>
+      </div>
+      <div class="w5kgo">›</div>
+    </div>
+  </a>
+
+  <div class="sect"><h3>فصول ${L}</h3><span>${chs.length} فصل</span></div>
+  <div class="chapters stagger">
+    ${chs.map(c=>{
+      const l=learnedCount(c.id), p=Math.round(l/c.words.length*100);
+      return `<a class="ch" href="#/chapter/${c.id}" style="--ac:${c.color}">
+        <div class="top"><div class="e">${c.emoji}</div><h4>${c.num}. ${esc(c.name)}</h4></div>
+        <div class="n">${c.words.length} كلمة · ${l} محفوظة</div>
+        <div class="bar"><i style="width:${p}%"></i></div>
+      </a>`}).join('')}
+  </div>`;
+}
+function setLevel(code){ S.cur=code; save(); render(); window.scrollTo({top:0}); }
+
+/* ---------- chapter ---------- */
+function viewChapter(id){
+  const c = CHAPTER[id]; if(!c) return `<p>الفصل مش موجود</p>`;
+  const l = learnedCount(id), p = Math.round(l/c.words.length*100);
+  return `
+  <a class="back" href="#/">‹ الرئيسية</a>
+  <section class="chhead fade" style="--ac:${c.color}">
+    <div class="e">${c.emoji}</div>
+    <h2>الفصل ${c.num}: ${esc(c.name)}</h2>
+    <p>${c.level} · ${c.words.length} كلمة · حفظت ${l} (${p}%)</p>
+    <div class="row">
+      <button class="btn" onclick="go('#/cards/${id}')">🗂️ بطاقات</button>
+      <button class="btn" onclick="go('#/quiz/${id}')">✅ اختبار</button>
+      <button class="btn" onclick="go('#/listen/${id}')">🎧 استماع</button>
+      <button class="btn" onclick="go('#/write/${id}')">✍️ كتابة</button>
+      <button class="btn" onclick="go('#/conv/${id}/0')">💬 المحادثة</button>
+    </div>
+  </section>
+  <div class="sect"><h3>الكلمات</h3><span>اضغط 🔊 تسمع النطق</span></div>
+  <div class="list stagger">
+    ${c.words.map((w,i)=>{
+      const wid=id+':'+i, on=S.learned[wid];
+      return `<div class="w">
+        <div class="em">${w[3]}</div>
+        <div class="mid"><div class="nl">${esc(w[0])}</div><div class="ar">${esc(w[1])}</div><div class="pr">${esc(w[2])}</div></div>
+        <div class="act">
+          <button class="mini" onclick="speak('${esc(w[0]).replace(/'/g,"\\'")}')">🔊</button>
+          <button class="mini ${on?'on':''}" onclick="toggleLearn('${wid}',this)">${on?'✓':'＋'}</button>
+        </div>
+      </div>`}).join('')}
+  </div>`;
+}
+function toggleLearn(wid, el){
+  if(S.learned[wid]) delete S.learned[wid]; else S.learned[wid]=Date.now();
+  save();
+  el.classList.toggle('on'); el.textContent = S.learned[wid]?'✓':'＋';
+}
+
+/* ---------- flashcards ---------- */
+let CARD = {list:[], i:0, flipped:false};
+function initCards(id){
+  const c = CHAPTER[id]; if(!c) return;
+  S.last.c = id; save();
+  CARD = {list:c.words.map((w,i)=>({wid:id+':'+i, w})), i:0, flipped:false, id};
+  paintCard();
+}
+function paintCard(){
+  const stage = document.getElementById('stage'); if(!stage) return;
+  const it = CARD.list[CARD.i]; if(!it) return;
+  const w = it.w, on = S.learned[it.wid];
+  stage.innerHTML = `
+    <div class="count">${CARD.i+1} / ${CARD.list.length} · ${esc(CHAPTER[CARD.id].name)}</div>
+    <div class="card-stage">
+      <div class="flip ${CARD.flipped?'back':''}" onclick="flipCard()">
+        <div class="face">
+          <div class="em">${w[3]}</div>
+          <div class="nl">${esc(w[0])}</div>
+          <div class="hint">اضغط الكارت تشوف المعنى والنطق</div>
+        </div>
+        <div class="face two">
+          <div class="ar">${esc(w[1])}</div>
+          <div class="pr">${esc(w[2])}</div>
+          <div class="nl" style="font-size:18px;opacity:.6">${esc(w[0])}</div>
+          <div class="hint">${on?'محفوظة ✓':'لسه مش محفوظة'}</div>
+        </div>
+      </div>
+    </div>
+    <div class="cardbar">
+      <button class="cbtn again" onclick="markCard(false)">لسه</button>
+      <button class="mini" style="width:48px;height:48px;font-size:18px" onclick="speak('${esc(w[0]).replace(/'/g,"\\'")}')">🔊</button>
+      <button class="cbtn good" onclick="markCard(true)">حفظتها ✓</button>
+    </div>
+    <div style="text-align:center;margin-top:6px">
+      <button class="btn btn-o" onclick="shuffleCards()">🔀 ترتيب عشوائي</button>
+      <button class="btn btn-o" onclick="go('#/quiz/${CARD.id}')">✅ اختبر نفسك</button>
+    </div>`;
+}
+function flipCard(){ CARD.flipped=!CARD.flipped; paintCard(); }
+function markCard(ok){
+  const it = CARD.list[CARD.i];
+  if(ok){ S.learned[it.wid]=Date.now(); save(); }
+  if(CARD.i < CARD.list.length-1){ CARD.i++; CARD.flipped=false; paintCard(); }
+  else {
+    const l = learnedCount(CARD.id);
+    document.getElementById('stage').innerHTML = `
+      <div class="score fade"><div style="font-size:44px">🎉</div>
+      <h3 style="margin:8px 0">خلصت بطاقات ${esc(CHAPTER[CARD.id].name)}</h3>
+      <p style="color:var(--muted);font-size:13px">حفظت ${l} من ${CHAPTER[CARD.id].words.length} كلمة في الفصل</p>
+      <div style="display:flex;gap:8px;justify-content:center;margin-top:16px;flex-wrap:wrap">
+        <button class="btn btn-p" onclick="go('#/quiz/${CARD.id}')">اختبر نفسك</button>
+        <button class="btn btn-o" onclick="initCards('${CARD.id}')">أعد البطاقات</button>
+        <button class="btn btn-o" onclick="go('#/chapter/${CARD.id}')">رجوع للفصل</button>
+      </div></div>`;
+  }
+}
+function shuffleCards(){
+  for(let i=CARD.list.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [CARD.list[i],CARD.list[j]]=[CARD.list[j],CARD.list[i]]; }
+  CARD.i=0; CARD.flipped=false; paintCard(); toast('اتخلطت ✅');
+}
+function viewCards(id){
+  const c=CHAPTER[id]; if(!c) return '<p>الفصل مش موجود</p>';
+  return `<a class="back" href="#/chapter/${id}">‹ ${esc(c.name)}</a><div id="stage"></div>`;
+}
+
+/* ---------- quiz ---------- */
+let Q = {qs:[], i:0, right:0, locked:false};
+function initQuiz(id){
+  const c = CHAPTER[id]; if(!c) return;
+  S.last.c = id; save();
+  const pool = c.words.map((w,i)=>({wid:id+':'+i, w}));
+  const others = ALL.filter(w=>w.c!==id);
+  const pick = shuffle(pool.slice()).slice(0, Math.min(6, pool.length));
+  Q = {id, i:0, right:0, locked:false, qs: pick.map((it,idx)=>{
+    const toArabic = idx%2===0;
+    const distract = shuffle(others.filter(o=>o.ar!==it.w[1] && o.nl!==it.w[0]).slice()).slice(0,3);
+    const opts = shuffle([{t:toArabic?it.w[1]:it.w[0], ok:true, pr:it.w[2], nl:it.w[0]}, ...distract.map(d=>({t:toArabic?d.ar:d.nl, ok:false, pr:d.pr, nl:d.nl}))]);
+    return {it, toArabic, opts};
+  })};
+  paintQuiz();
+}
+function shuffle(a){ for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; }
+function paintQuiz(){
+  const st = document.getElementById('stage'); if(!st) return;
+  if(Q.i>=Q.qs.length) return paintScore();
+  const q = Q.qs[Q.i], w = q.it.w;
+  st.innerHTML = `
+    <div class="qhead"><span>سؤال ${Q.i+1} من ${Q.qs.length}</span><span>صح: ${Q.right}</span></div>
+    <div class="bar" style="margin-bottom:14px"><i style="width:${Q.i/Q.qs.length*100}%;background:${CHAPTER[Q.id].color}"></i></div>
+    <div class="qcard fade">
+      <div class="em">${w[3]}</div>
+      <div class="${q.toArabic?'nl':''}" style="font-size:${q.toArabic?'26px':'22px'};font-weight:900;margin-top:6px">${esc(q.toArabic?w[0]:w[1])}</div>
+      <div class="q">${q.toArabic?'اختر المعنى الصحيح':'اختر الكلمة الهولندية الصحيحة'}</div>
+    </div>
+    <div id="opts">
+      ${q.opts.map((o,i)=>`<button class="opt" data-i="${i}" onclick="answer(${i})"><span class="${q.toArabic?'':'nl'}">${esc(o.t)}</span></button>`).join('')}
+    </div>`;
+}
+function answer(i){
+  if(Q.locked) return; Q.locked=true;
+  const q = Q.qs[Q.i], btns = document.querySelectorAll('.opt');
+  const ok = q.opts[i].ok;
+  btns.forEach((b,j)=>{ if(q.opts[j].ok) b.classList.add('correct'); });
+  if(!ok) btns[i].classList.add('wrong');
+  if(ok){ Q.right++; speak(q.it.w[0]); }
+  setTimeout(()=>{ Q.i++; Q.locked=false; paintQuiz(); }, ok?700:1200);
+}
+function paintScore(){
+  const c = CHAPTER[Q.id], pct = Math.round(Q.right/Q.qs.length*100);
+  const prev = S.quiz[Q.id]||{best:0};
+  const best = Math.max(prev.best||0, pct);
+  S.quiz[Q.id] = {best, last:pct, at:Date.now()}; save();
+  const msg = pct===100?'ممتاز! كله صح 🎉' : pct>=70?'حلو جداً، كمّل كده 💪' : pct>=40?'كويس، راجع الفصل تاني':'متزعلش، البطاقات هتساعدك';
+  document.getElementById('stage').innerHTML = `
+    <div class="score fade">
+      <div style="font-size:40px">${pct===100?'🏆':pct>=70?'🎯':'📚'}</div>
+      <div class="big">${Q.right} / ${Q.qs.length}</div>
+      <p style="margin:4px 0 0;color:var(--muted);font-size:13px">${msg}</p>
+      <p style="font-size:12px;color:var(--muted)">أفضل نتيجة في ${esc(c.name)}: ${best}%</p>
+      <div style="display:flex;gap:8px;justify-content:center;margin-top:16px;flex-wrap:wrap">
+        <button class="btn btn-p" onclick="initQuiz('${Q.id}')">اختبار تاني</button>
+        <button class="btn btn-o" onclick="go('#/cards/${Q.id}')">راجع بالبطاقات</button>
+        <button class="btn btn-o" onclick="go('#/chapter/${Q.id}')">الفصل</button>
+      </div>
+    </div>`;
+}
+function viewQuiz(id){
+  const c=CHAPTER[id]; if(!c) return '<p>الفصل مش موجود</p>';
+  return `<a class="back" href="#/chapter/${id}">‹ ${esc(c.name)}</a><div id="stage"></div>`;
+}
+
+/* ---------- search ---------- */
+function viewSearch(){
+  return `
+  <div class="sect" style="margin-top:16px"><h3>بحث</h3><span>500 كلمة</span></div>
+  <input class="search" id="q" placeholder="اكتب بالهولندي أو بالعربي… مثال: huis أو بيت" autocomplete="off">
+  <div id="res" style="margin-top:14px"></div>`;
+}
+function initSearch(){
+  const el = document.getElementById('q');
+  const paint = ()=>{
+    const q = (el.value||'').trim().toLowerCase();
+    const box = document.getElementById('res');
+    if(!q){ box.innerHTML = `<p style="color:var(--muted);font-size:13px">اكتب أي حاجة، أو دوس على الفصل من الرئيسية.</p>`; return; }
+    const hits = ALL.filter(w=>w.nl.toLowerCase().includes(q)||w.ar.includes(q)||w.pr.includes(q)).slice(0,60);
+    box.innerHTML = hits.length? `<p style="color:var(--muted);font-size:12px;margin:0 0 8px">${hits.length} نتيجة</p>` + hits.map(w=>{
+      const on=S.learned[w.id];
+      return `<div class="w"><div class="em">${w.em}</div>
+        <div class="mid"><div class="nl">${esc(w.nl)}</div><div class="ar">${esc(w.ar)}</div><div class="pr">${esc(w.pr)} · ${w.lvl} · الفصل ${CHAPTER[w.c].num}</div></div>
+        <div class="act"><button class="mini" onclick="speak('${esc(w.nl).replace(/'/g,"\\'")}')">🔊</button>
+        <button class="mini ${on?'on':''}" onclick="toggleLearn('${w.id}',this)">${on?'✓':'＋'}</button></div></div>`;
+    }).join('') : `<p style="color:var(--muted);font-size:13px">مفيش نتايج للكلمة دي.</p>`;
+  };
+  el.addEventListener('input', paint); paint(); el.focus();
+}
+
+/* ---------- conversations ---------- */
+function viewConvs(lvl){
+  const rows = [];
+  lvlChapters(lvl).forEach(c=>c.convs.forEach((cv,ci)=>rows.push({c,cv,ci})));
+  return `<div class="sect" style="margin-top:16px"><h3>محادثات ${lvl}</h3><span>${rows.length} محادثة جاهزة</span></div>
+  <div class="stagger">${rows.map(r=>`<a class="conv" href="#/conv/${r.c.id}/${r.ci}">
+    <div class="e">${r.c.emoji}</div>
+    <div style="flex:1"><div style="font-weight:800;font-size:14px">${esc(r.cv.title)}</div>
+    <div style="font-size:11.5px;color:var(--muted)">الفصل ${r.c.num}: ${esc(r.c.name)} · ${r.cv.lines.length} سطر</div></div>
+    <div style="color:var(--muted)">›</div></a>`).join('')}</div>`;
+}
+function viewConv(cid, idx){
+  const c = CHAPTER[cid]; const cv = c && c.convs[idx]; if(!cv) return '<p>المحادثة مش موجودة</p>';
+  return `<a class="back" href="#/convs/${c.level}">‹ كل المحادثات</a>
+  <section class="chhead fade" style="--ac:${c.color}">
+    <div class="e">💬</div><h2>${esc(cv.title)}</h2><p>${c.level} · الفصل ${c.num}: ${esc(c.name)}</p>
+    <div class="row"><button class="btn" onclick="playConv(${cid},${idx})">▶ اسمع المحادثة</button></div>
+  </section>
+  <div class="list">${cv.lines.map((l,i)=>`<div class="line">
+    <div class="nl"><button class="sp" onclick="speak('${esc(l[0]).replace(/'/g,"\\'")}')">🔊</button><span>${esc(l[0])}</span></div>
+    <div class="ar">${esc(l[1])}</div></div>`).join('')}</div>`;
+}
+function playConv(cid, idx){
+  const c = CHAPTER[cid], cv = c.convs[idx];
+  if(window.AndroidTTS && window.AndroidTTS.speak){
+    cv.lines.forEach((l,i)=>setTimeout(()=>{ try{ window.AndroidTTS.speak(l[0]); }catch(e){} }, i*2600));
+    return;
+  }
+  if(!('speechSynthesis' in window)){ toast('الصوت مش مدعوم'); return; }
+  speechSynthesis.cancel();
+  cv.lines.forEach(l=>{
+    const u=new SpeechSynthesisUtterance(l[0]); u.lang='nl-NL'; u.rate=.85; if(voice)u.voice=voice; speechSynthesis.speak(u);
+  });
+}
+
+/* ---------- grammar ---------- */
+function viewGrammar(lvl){
+  const gs=lvlGrammar(lvl);
+  return `<div class="sect" style="margin-top:16px"><h3>قواعد ${lvl}</h3><span>${gs.length} صفحات</span></div>
+  <div class="stagger">${gs.map(g=>`<a class="conv" href="#/gram/${g.id}">
+    <div class="e">${g.emoji}</div><div style="flex:1"><div style="font-weight:800;font-size:14px">${g.id}. ${esc(g.title)}</div>
+    <div style="font-size:11.5px;color:var(--muted)">${g.rules.length} نقطة · أمثلة</div></div><div style="color:var(--muted)">›</div></a>`).join('')}</div>`;
+}
+function viewGram(id){
+  const g = DATA.grammar.find(x=>x.id===id); if(!g) return '<p>مش موجود</p>';
+  return `<a class="back" href="#/grammar/${g.level}">‹ القواعد</a>
+  <section class="chhead fade" style="--ac:#3E8FB0"><div class="e">${g.emoji}</div><h2>${esc(g.title)}</h2><p>${g.level} · صفحة ${g.num} من ${lvlGrammar(g.level).length}</p></section>
+  <div class="gram" style="margin-top:14px"><p style="margin:0 0 6px;font-size:13.5px;color:var(--ink-2)">${esc(g.intro)}</p></div>
+  <div class="gram">${g.rules.map(r=>`<div class="r"><b>${esc(r[0])}</b>${esc(r[1])}</div>`).join('')}</div>
+  <div class="gram"><h4>أمثلة</h4>${g.examples.map(e=>`<div class="ex"><div class="nl" style="font-weight:800;font-size:14px">${esc(e[0])}</div><div class="ar">${esc(e[1])}</div></div>`).join('')}</div>`;
+}
+
+/* ---------- about ---------- */
+function viewAbout(){
+  const tot=totalLearned();
+  return `<section class="about fade" style="margin-top:18px">
+    <div class="seal">N</div>
+    <h2 style="font-size:20px">تعلم الهولندية من الصفر</h2>
+    <p style="color:var(--muted);font-size:13px;margin:6px 0 14px">تطبيق لتعلم الهولندي بالمستويات (A1 حتى B2): كلمات بالنطق العربي والمعنى المصري والصورة، بطاقات، استماع، كتابة، محادثات وقواعد.</p>
+    <div style="border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:14px 0;margin:14px 0">
+      <div style="font-size:12px;color:var(--muted)">إعداد</div>
+      <div style="font-size:19px;font-weight:900;margin-top:2px">الباشمهندس محمد المهدي</div>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;text-align:center">
+      <div><div style="font-size:22px;font-weight:900">${tot}</div><div style="font-size:11px;color:var(--muted)">كلمة حفظتها</div></div>
+      <div><div style="font-size:22px;font-weight:900">${Math.round(tot/5)}%</div><div style="font-size:11px;color:var(--muted)">من الكتاب</div></div>
+    </div>
+    <div style="display:flex;gap:8px;justify-content:center;margin-top:16px;flex-wrap:wrap">
+      <button class="btn btn-o" onclick="speak('Hallo, ik leer Nederlands.')">🔊 جرّب الصوت</button>
+      <button class="btn btn-o" onclick="resetAll()">🧹 تصفير التقدم</button>
+    </div>
+    <div style="text-align:right;border-top:1px solid var(--line);padding-top:14px;margin-top:16px">
+      <div style="font-size:13px;font-weight:800;margin-bottom:6px">📺 إعلان التطبيق (بالهولندي)</div>
+      <button class="btn btn-o" style="width:100%;margin-bottom:10px" onclick="playAppAd()">▶ اسمع الإعلان</button>
+      <div id="appad"></div>
+    </div>
+    <p style="font-size:10.5px;color:var(--muted);margin-top:18px">الإصدار 2 · 2026 · التطبيق شغال أوفلاين بعد أول تحميل</p>
+  </section>`;
+}
+function playAppAd(){
+  const a=DATA.appad; if(!a) return;
+  chime('start');
+  speakSeq(a.lines.map(l=>l[0]), 1.02);
+  setTimeout(()=>chime('end'), 600 + a.lines.length*3000);
+  const box=document.getElementById('appad');
+  if(box) box.innerHTML=a.lines.map(l=>`<div class="line" style="margin-top:8px"><div class="nl">${esc(l[0])}</div><div class="ar">${esc(l[1])}</div></div>`).join('');
+}
+function resetAll(){
+  if(!confirm('هتمسح كل التقدم والنتايج. متأكد؟')) return;
+  S = {learned:{},quiz:{},last:{},seen:0,cur:curLevel()}; save(); render(); toast('اتصفّر ✅');
+}
+
+
+/* ---------- shared: rate + sequence ---------- */
+function speakRate(text, rate){
+  if(window.AndroidTTS && window.AndroidTTS.speak){ try{ window.AndroidTTS.speak(text); return; }catch(e){} }
+  if(!('speechSynthesis' in window)){ toast('الصوت مش مدعوم'); return; }
+  try{ const u=new SpeechSynthesisUtterance(text); u.lang='nl-NL'; u.rate=rate||1; if(voice)u.voice=voice; speechSynthesis.speak(u); }catch(e){}
+}
+function speakSeq(lines, rate){
+  if(window.AndroidTTS && window.AndroidTTS.speak){
+    let t=300;
+    lines.forEach(l=>{ const d=Math.max(1400, l.length*75); setTimeout(()=>{ try{ window.AndroidTTS.speak(l); }catch(e){} }, t); t+=d+250; });
+    return;
+  }
+  if(!('speechSynthesis' in window)){ toast('الصوت مش مدعوم'); return; }
+  speechSynthesis.cancel();
+  lines.forEach(l=>{ const u=new SpeechSynthesisUtterance(l); u.lang='nl-NL'; u.rate=rate||1; if(voice)u.voice=voice; speechSynthesis.speak(u); });
+}
+function chime(kind){
+  try{
+    const AC=window.AudioContext||window.webkitAudioContext; if(!AC) return;
+    const ctx=window.__ac||(window.__ac=new AC());
+    const notes = kind==='end' ? [523,659,784] : [784,659,523];
+    notes.forEach((f,i)=>{
+      const o=ctx.createOscillator(), g=ctx.createGain();
+      o.type='triangle'; o.frequency.value=f;
+      g.gain.setValueAtTime(0.0001, ctx.currentTime+i*0.12);
+      g.gain.exponentialRampToValueAtTime(0.12, ctx.currentTime+i*0.12+0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime+i*0.12+0.22);
+      o.connect(g); g.connect(ctx.destination);
+      o.start(ctx.currentTime+i*0.12); o.stop(ctx.currentTime+i*0.12+0.25);
+    });
+  }catch(e){}
+}
+
+/* ---------- listening ---------- */
+let LQ={id:null,i:0,right:0,items:[],locked:false};
+function initListen(key){
+  const c=CHAPTER[key]; if(!c) return;
+  S.last.c=key; save();
+  const pool=c.words.map((w,i)=>({wid:key+':'+i,w}));
+  const ws=shuffle(pool.slice()).slice(0,Math.min(4,pool.length));
+  const lines=[]; c.convs.forEach(cv=>cv.lines.forEach(l=>lines.push(l)));
+  const picked=shuffle(lines.slice()).slice(0,Math.min(4,lines.length));
+  const allLines=[]; DATA.chapters.forEach(ch=>ch.convs.forEach(cv=>cv.lines.forEach(l=>allLines.push(l))));
+  const items=[];
+  ws.forEach(it=>{
+    const dis=shuffle(ALL.filter(x=>x.ar!==it.w[1])).slice(0,3);
+    items.push({kind:'word', play:it.w[0], nl:it.w[0], opts:shuffle([{t:it.w[1],ok:true},...dis.map(d=>({t:d.ar,ok:false}))])});
+  });
+  picked.forEach(l=>{
+    const dis=shuffle(allLines.filter(x=>x[1]!==l[1])).slice(0,3);
+    items.push({kind:'sent', play:l[0], nl:l[0], opts:shuffle([{t:l[1],ok:true},...dis.map(d=>({t:d[1],ok:false}))])});
+  });
+  LQ={id:key,i:0,right:0,items:shuffle(items),locked:false};
+  paintListen();
+}
+function paintListen(){
+  const st=document.getElementById('stage'); if(!st) return;
+  if(LQ.i>=LQ.items.length) return paintDrillScore('listen', LQ.right, LQ.items.length, LQ.id);
+  const it=LQ.items[LQ.i];
+  st.innerHTML=`
+    <div class="qhead"><span>استماع ${LQ.i+1} من ${LQ.items.length}</span><span>صح: ${LQ.right}</span></div>
+    <div class="bar" style="margin-bottom:14px"><i style="width:${LQ.i/LQ.items.length*100}%;background:${CHAPTER[LQ.id].color}"></i></div>
+    <div class="qcard fade">
+      <button class="btn btn-p" style="font-size:22px;padding:20px 34px" onclick="speakRate('${esc(it.play).replace(/'/g,"\\\\'")}',1)">🎧</button>
+      <div class="q" style="margin-top:12px">${it.kind==='word'?'اسمع الكلمة واختار معناها':'اسمع الجملة واختار معناها'}</div>
+      <div style="margin-top:6px;font-size:11.5px;color:var(--muted)">تقدر تسمعها أكتر من مرة</div>
+    </div>
+    <div>${it.opts.map((o,i)=>`<button class="opt" onclick="answerListen(${i})">${esc(o.t)}</button>`).join('')}</div>`;
+  setTimeout(()=>speakRate(it.play, 0.95), 350);
+}
+function answerListen(i){
+  if(LQ.locked) return; LQ.locked=true;
+  const it=LQ.items[LQ.i], btns=document.querySelectorAll('.opt');
+  btns.forEach((b,j)=>{ if(it.opts[j].ok) b.classList.add('correct'); });
+  if(it.opts[i].ok) LQ.right++; else btns[i].classList.add('wrong');
+  setTimeout(()=>{ LQ.i++; LQ.locked=false; paintListen(); }, it.opts[i].ok?800:1500);
+}
+
+/* ---------- writing ---------- */
+let WQ={id:null,i:0,right:0,items:[],done:false};
+function norm(s){ return (s||'').toLowerCase().replace(/[.,!?;:'"()]/g,'').replace(/\s+/g,' ').trim(); }
+function initWrite(key){
+  const c=CHAPTER[key]; if(!c) return;
+  S.last.c=key; save();
+  const pool=c.words.map((w,i)=>({wid:key+':'+i,w}));
+  const ws=shuffle(pool.slice()).slice(0,Math.min(4,pool.length));
+  const items=ws.map(it=>({kind:'word', ask:it.w[1], em:it.w[3], hint:it.w[2], answer:it.w[0]}));
+  const lines=[]; c.convs.forEach(cv=>cv.lines.forEach(l=>lines.push(l)));
+  shuffle(lines.slice()).slice(0,Math.min(2,lines.length)).forEach(l=>{
+    const words=l[0].split(' ');
+    const cand=words.filter(w=>w.replace(/[^A-Za-z]/g,'').length>4);
+    if(!cand.length) return;
+    const target=cand[Math.floor(Math.random()*cand.length)].replace(/[.,!?]/g,'');
+    items.push({kind:'cloze', ask:l[1], sentence:l[0].replace(target,'____'), answer:target, hint:''});
+  });
+  WQ={id:key,i:0,right:0,items:shuffle(items),done:false};
+  paintWrite();
+}
+function paintWrite(){
+  const st=document.getElementById('stage'); if(!st) return;
+  if(WQ.i>=WQ.items.length) return paintDrillScore('write', WQ.right, WQ.items.length, WQ.id);
+  const it=WQ.items[WQ.i];
+  st.innerHTML=`
+    <div class="qhead"><span>كتابة ${WQ.i+1} من ${WQ.items.length}</span><span>صح: ${WQ.right}</span></div>
+    <div class="bar" style="margin-bottom:14px"><i style="width:${WQ.i/WQ.items.length*100}%;background:${CHAPTER[WQ.id].color}"></i></div>
+    <div class="qcard fade">
+      ${it.kind==='word'? `<div class="em">${it.em}</div><div style="font-size:22px;font-weight:900;margin-top:4px">${esc(it.ask)}</div>
+        <div class="q" style="margin-top:6px">اكتب الكلمة بالهولندي${it.hint?` · النطق: ${esc(it.hint)}`:''}</div>`
+      : `<div class="q">أكمل الجملة بالكلمة الناقصة</div>
+        <div class="nl" style="font-size:17px;font-weight:800;margin-top:8px">${esc(it.sentence)}</div>
+        <div style="font-size:12.5px;color:var(--muted);margin-top:6px">${esc(it.ask)}</div>`}
+    </div>
+    <input class="search" id="winput" placeholder="اكتب هنا…" autocomplete="off" autocapitalize="off" spellcheck="false">
+    <div id="wfeed" style="min-height:26px;margin-top:10px;font-size:13.5px;font-weight:700"></div>
+    <button class="btn btn-p" style="width:100%;margin-top:6px" onclick="checkWrite()">تحقق</button>`;
+  const el=document.getElementById('winput'); el.focus();
+  el.addEventListener('keydown', e=>{ if(e.key==='Enter') checkWrite(); });
+}
+function checkWrite(){
+  const el=document.getElementById('winput'); if(!el) return;
+  const it=WQ.items[WQ.i]; const ok=norm(el.value)===norm(it.answer);
+  const f=document.getElementById('wfeed');
+  if(ok){ WQ.right++; f.innerHTML='<span style="color:var(--ok)">✓ صح كده</span>'; }
+  else { f.innerHTML=`<span style="color:var(--bad)">الصح: </span><span class="nl" style="color:var(--bad)">${esc(it.answer)}</span>`; }
+  el.disabled=true;
+  setTimeout(()=>{ WQ.i++; paintWrite(); }, ok?800:1900);
+}
+
+/* ---------- drill score ---------- */
+function paintDrillScore(kind, right, total, id){
+  const pct=Math.round(right/total*100);
+  const c=CHAPTER[id];
+  document.getElementById('stage').innerHTML=`
+    <div class="score fade">
+      <div style="font-size:40px">${pct>=80?'🏆':pct>=50?'💪':'📚'}</div>
+      <div class="big">${right} / ${total}</div>
+      <p style="color:var(--muted);font-size:13px;margin:4px 0 0">${kind==='listen'?'تمرين استماع':'تمرين كتابة'} · ${esc(c.name)}</p>
+      <div style="display:flex;gap:8px;justify-content:center;margin-top:16px;flex-wrap:wrap">
+        <button class="btn btn-p" onclick="${kind==='listen'?`initListen('${id}')`:`initWrite('${id}')`}">تمرين تاني</button>
+        <button class="btn btn-o" onclick="go('#/chapter/${id}')">الفصل</button>
+      </div>
+    </div>`;
+}
+function viewListen(id){
+  const c=CHAPTER[id]; if(!c) return '<p>الفصل مش موجود</p>';
+  return `<a class="back" href="#/chapter/${id}">‹ ${esc(c.name)}</a><div id="stage"></div>`;
+}
+function viewWrite(id){
+  const c=CHAPTER[id]; if(!c) return '<p>الفصل مش موجود</p>';
+  return `<a class="back" href="#/chapter/${id}">‹ ${esc(c.name)}</a><div id="stage"></div>`;
+}
+
+/* ---------- Dutch TV ads ---------- */
+let ADL=[];
+function adsOf(lvl){ return (DATA.ads||[]).filter(a=>a.level===lvl); }
+function viewAds(lvl){
+  const ads=adsOf(lvl);
+  return `<div class="sect" style="margin-top:16px"><h3>إعلانات هولندية · ${lvl}</h3><span>${ads.length} إعلان بصوت وسرعة طبيعية</span></div>
+  <p style="font-size:12.5px;color:var(--muted);margin:0 0 12px">إعلانات مكتوبة بأسلوب إعلانات التلفزيون الهولندي: براند، شعار، ومبالغة. اسمع الأول، وبعدين اختبر فهمك.</p>
+  <div class="stagger">${ads.map((a,i)=>`<a class="conv" href="#/ad/${lvl}/${i}">
+    <div class="e">${a.emoji}</div>
+    <div style="flex:1"><div style="font-weight:800;font-size:14px">${esc(a.title)}</div>
+    <div style="font-size:11.5px;color:var(--muted)">${a.seconds} ثانية · ${a.lines.length} جملة · ${a.questions.length} أسئلة</div></div>
+    <div style="color:var(--muted)">›</div></a>`).join('')}</div>`;
+}
+function viewAd(lvl, idx){
+  const ads=adsOf(lvl); const a=ads[idx]; if(!a) return '<p>الإعلان مش موجود</p>';
+  return `<a class="back" href="#/ads/${lvl}">‹ الإعلانات</a>
+  <section class="chhead fade" style="--ac:#22303F">
+    <div class="e">${a.emoji}</div><h2>${esc(a.title)}</h2>
+    <p>${a.seconds} ثانية · سرعة كلام طبيعية</p>
+    <div class="row"><button class="btn" onclick="playAd(${idx})">▶ اسمع الإعلان</button></div>
+  </section>
+  <div class="sect"><h3>نص الإعلان</h3><span>هولندي + معنى</span></div>
+  <div class="list">${a.lines.map(l=>`<div class="line">
+    <div class="nl"><button class="sp" onclick="speakRate('${esc(l[0]).replace(/'/g,"\\\\'")}',1)">🔊</button><span>${esc(l[0])}</span></div>
+    <div class="ar">${esc(l[1])}</div></div>`).join('')}</div>
+  <div class="sect"><h3>أسئلة الفهم</h3><span>${a.questions.length} أسئلة</span></div>
+  <div id="adq">${a.questions.map((q,qi)=>`<div class="gram"><h4>${qi+1}. ${esc(q[0])}</h4>
+    ${q[1].map((o,oi)=>`<button class="opt" data-q="${qi}" data-o="${oi}" onclick="adAnswer(${idx},${qi},${oi},this)">${esc(o)}</button>`).join('')}</div>`).join('')}</div>`;
+}
+function playAd(idx){
+  const a=ADL[idx]||adsOf(curLevel())[idx]; if(!a) return;
+  chime('start');
+  speakSeq(a.lines.map(l=>l[0]), 1.02);
+  setTimeout(()=>chime('end'), 600 + a.lines.length*3000);
+}
+function adAnswer(idx, qi, oi, el){
+  const a=ADL[idx]||adsOf(curLevel())[idx]; if(!a) return;
+  const q=a.questions[qi]; const ok=(oi===q[2]);
+  const box=el.parentElement;
+  box.querySelectorAll('.opt').forEach(b=>{ b.disabled=true; });
+  el.classList.add(ok?'correct':'wrong');
+  if(!ok){ const right=box.querySelectorAll('.opt')[q[2]]; if(right) right.classList.add('correct'); }
+}
+
+
+/* ---------- 5000 common words ---------- */
+let W5PAGE = 40;
+function viewW5k(){
+  return `<a class="back" href="#/">‹ الرئيسية</a>
+  <section class="chhead fade" style="--ac:#22303F">
+    <div class="e">📚</div>
+    <h2>5000 كلمة شائعة</h2>
+    <p>${W5.length} كلمة مرتبة بالأهمية · كل كلمة بجملة مثال ونطق وصورة</p>
+    <div class="row"><button class="btn" onclick="go('#/w5kcards')">🗂️ بطاقات</button>
+    <button class="btn" onclick="shuffleW5()">🔀 عشوائي</button></div>
+  </section>
+  <input class="search" id="w5q" placeholder="اكتب بالهولندي أو بالعربي…" autocomplete="off" style="margin-top:14px">
+  <div id="w5list" style="margin-top:12px"></div>
+  <div id="w5more" style="text-align:center;margin:10px 0 26px"></div>`;
+}
+function initW5k(){
+  W5PAGE = 40;
+  const el = document.getElementById('w5q');
+  el.addEventListener('input', ()=>{ W5PAGE=40; paintW5k(); });
+  paintW5k();
+}
+function paintW5k(){
+  const q = (document.getElementById('w5q').value||'').trim().toLowerCase();
+  const rows = q ? W5.filter(w=>w.nl.toLowerCase().includes(q)||w.ar.includes(q)||w.pr.includes(q)) : W5;
+  const shown = rows.slice(0, W5PAGE);
+  document.getElementById('w5list').innerHTML = shown.length ? shown.map(w=>{
+    const on=S.learned[w.id];
+    return `<div class="w" style="flex-wrap:wrap">
+      <div class="em">${w.em}</div>
+      <div class="mid">
+        <div class="nl">${esc(w.nl)}</div>
+        <div class="ar">${esc(w.ar)}</div>
+        <div class="pr">${esc(w.pr)}</div>
+        <div class="ex-line"><span class="nl">${esc(w.ex)}</span><div>${esc(w.exa)}</div></div>
+      </div>
+      <div class="act">
+        <button class="mini" onclick="speakRate('${esc(w.nl).replace(/'/g,"\\\\'")}',1)">🔊</button>
+        <button class="mini" onclick="speakRate('${esc(w.ex).replace(/'/g,"\\\\'")}',1)">▶</button>
+        <button class="mini ${on?'on':''}" onclick="toggleLearn('${w.id}',this)">${on?'✓':'+'}</button>
+      </div></div>`;
+  }).join('') : `<p style="color:var(--muted);font-size:13px">مفيش نتايج.</p>`;
+  const more = document.getElementById('w5more');
+  more.innerHTML = rows.length > W5PAGE ? `<button class="btn btn-o" onclick="W5PAGE+=40;paintW5k()">عرض ${Math.min(40, rows.length-W5PAGE)} كلمة كمان</button>` : '';
+}
+function shuffleW5(){
+  W5.sort(()=>Math.random()-0.5); W5PAGE=40; paintW5k(); toast('اتخلطت ✅');
+}
+let W5C={i:0,flipped:false};
+function viewW5kCards(){
+  return `<a class="back" href="#/w5k">‹ 5000 كلمة شائعة</a><div id="stage"></div>`;
+}
+function initW5kCards(){ W5C={i:0,flipped:false}; paintW5Card(); }
+function paintW5Card(){
+  const st=document.getElementById('stage'); if(!st) return;
+  const w=W5[W5C.i];
+  st.innerHTML=`
+    <div class="count">${W5C.i+1} / ${W5.length} · 5000 كلمة شائعة</div>
+    <div class="card-stage">
+      <div class="flip ${W5C.flipped?'back':''}" onclick="W5C.flipped=!W5C.flipped;paintW5Card()">
+        <div class="face">
+          <div class="em">${w.em}</div>
+          <div class="nl">${esc(w.nl)}</div>
+          <div class="hint">اضغط تشوف المعنى والجملة</div>
+        </div>
+        <div class="face two">
+          <div class="ar">${esc(w.ar)}</div>
+          <div class="pr">${esc(w.pr)}</div>
+          <div class="ex-line" style="border:0"><div class="nl" style="font-size:14px">${esc(w.ex)}</div><div>${esc(w.exa)}</div></div>
+        </div>
+      </div>
+    </div>
+    <div class="cardbar">
+      <button class="cbtn again" onclick="w5move(-1)">السابق</button>
+      <button class="mini" style="width:48px;height:48px;font-size:18px" onclick="speakRate('${esc(w.nl).replace(/'/g,"\\\\'")}',1)">🔊</button>
+      <button class="cbtn good" onclick="w5mark()">حفظتها ✓</button>
+    </div>`;
+}
+function w5move(d){ W5C.i=(W5C.i+d+W5.length)%W5.length; W5C.flipped=false; paintW5Card(); }
+function w5mark(){ S.learned[W5[W5C.i].id]=Date.now(); save(); W5C.flipped=false; w5move(1); }
+
+function todayStr(){ const d=new Date(); return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate(); }
+function updateStreak(){
+  const t=todayStr(); const st=S.streak||{n:0,last:''};
+  if(st.last!==t){
+    const y=new Date(); y.setDate(y.getDate()-1);
+    const ys=y.getFullYear()+'-'+(y.getMonth()+1)+'-'+y.getDate();
+    st.n = (st.last===ys) ? (st.n||0)+1 : 1;
+    st.last=t; S.streak=st; save();
+  }
+  const el=document.getElementById('streak');
+  if(el) el.innerHTML='<svg class="ico" width="14" height="14" viewBox="0 0 24 24" fill="currentColor" style="vertical-align:-2px"><path d="M12 2s5 5.5 5 10a5 5 0 0 1-10 0c0-1.7.8-3.2 1.6-4.3.5 1.6 1.6 2.3 2.4 2.3 0-2.6-1-5.6 1-8z"/></svg> '+(st.n||0);
+}
+
+
+/* ---------- inline SVG icons (no emoji dependency) ---------- */
+const ICO = {
+ home:'<path d="M3 10.5 12 3l9 7.5V21a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
+ search:'<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',
+ chat:'<path d="M21 12a8 8 0 0 1-8 8H8l-4 3v-4.5A8 8 0 1 1 21 12z"/>',
+ book:'<path d="M4 5a2 2 0 0 1 2-2h12v18H6a2 2 0 0 1-2-2z"/><path d="M8 7h7M8 11h7"/>',
+ user:'<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
+ cards:'<rect x="3" y="6" width="13" height="15" rx="2"/><path d="M8 3h11a2 2 0 0 1 2 2v11"/>',
+ check:'<path d="m4 12 5 5L20 6"/>',
+ ear:'<path d="M6 9a6 6 0 1 1 12 0c0 3-2 4-3 6s-1 4-3 4-3-1-3-3"/><path d="M12 9a2 2 0 1 1 4 0"/>',
+ pen:'<path d="M4 20h4L20 8l-4-4L4 16z"/>',
+ tv:'<rect x="3" y="5" width="18" height="12" rx="2"/><path d="M8 21h8"/>',
+ compass:'<circle cx="12" cy="12" r="9"/><path d="m15 9-2 5-4 1 2-5z"/>',
+ speak:'<path d="M11 5 6 9H3v6h3l5 4z"/><path d="M16 9a4 4 0 0 1 0 6"/>',
+ plus:'<path d="M12 5v14M5 12h14"/>',
+ play:'<path d="M7 4l13 8-13 8z"/>',
+};
+function ico(name, size){
+  const s = size||20;
+  return `<svg class="ico" width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${ICO[name]||''}</svg>`;
+}
+
+/* ---------- boot ---------- */
+document.getElementById('btnAudioTest').innerHTML = ico('speak',18);
+document.getElementById('btnAudioTest').addEventListener('click', ()=>speak('Hallo, welkom bij de Nederlandse woorden.'));
+updateStreak();
+render();
+if('serviceWorker' in navigator){ window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{})); }
