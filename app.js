@@ -26,24 +26,101 @@ const esc = s => String(s).replace(/[&<>"']/g, m=>({'&':'&amp;','<':'&lt;','>':'
 function toast(msg){ const t=document.getElementById('toast'); t.textContent=msg; t.classList.add('show'); clearTimeout(t._x); t._x=setTimeout(()=>t.classList.remove('show'),2200); }
 
 /* ---------- speech ---------- */
-let voice=null, voicesReady=false;
-function pickVoice(){
-  const vs = speechSynthesis.getVoices()||[];
-  voice = vs.find(v=>/^nl(-|_)/i.test(v.lang)) || vs.find(v=>/dutch|nederlands/i.test(v.name)) || null;
-  voicesReady = vs.length>0;
+const RATES={slow:0.7,normal:1.0,fast:1.2};
+const RATE_NAMES={slow:'بطيء',normal:'عادي',fast:'سريع'};
+let SPEED=(localStorage.getItem('hl_speed')||'slow');
+if(!RATES[SPEED]) SPEED='slow';
+function rateBase(){ return RATES[SPEED]||0.7 }
+function setSpeed(k){
+  if(!RATES[k]) k='slow';
+  SPEED=k; localStorage.setItem('hl_speed',k);
+  toast('سرعة الصوت: '+RATE_NAMES[k]);
+  try{ render(); }catch(e){}
 }
-if('speechSynthesis' in window){ pickVoice(); speechSynthesis.onvoiceschanged = pickVoice; }
-function speak(text){
-  if(window.AndroidTTS && window.AndroidTTS.speak){ try{ window.AndroidTTS.speak(text); return; }catch(e){} }
-  if(!('speechSynthesis' in window)){ toast('الصوت مش مدعوم على المتصفح ده'); return; }
-  try{
-    speechSynthesis.cancel();
-    const u = new SpeechSynthesisUtterance(text);
-    u.lang='nl-NL'; u.rate=.88; if(voice) u.voice=voice;
-    speechSynthesis.speak(u);
-    if(!voice && voicesReady) toast('مفيش صوت هولندي على الجهاز — هنطق بأقرب صوت متاح');
-  }catch(e){ toast('مش قادر أشغل الصوت'); }
+let webVoice=null, voicesReady=false, VOICE_LIST=[];
+let VOICE_PREF=(localStorage.getItem('hl_voice')||'');
+function androidBridge(){ return (window.AndroidTTS && window.AndroidTTS.speak) ? window.AndroidTTS : null; }
+function collectVoices(){
+  VOICE_LIST=[];
+  const b=androidBridge();
+  if(b && b.getDutchVoices){
+    try{
+      const arr=JSON.parse(b.getDutchVoices()||'[]');
+      arr.forEach(function(v){ VOICE_LIST.push({name:v.name,label:v.label||v.name,src:'android'}); });
+    }catch(e){}
+  }
+  if(window.speechSynthesis){
+    const vs=speechSynthesis.getVoices()||[];
+    voicesReady=vs.length>0;
+    vs.filter(function(v){ return /^nl(-|_)/i.test(v.lang)||/dutch|nederlands/i.test(v.name); })
+      .forEach(function(v){
+        if(!VOICE_LIST.some(function(x){ return x.name===v.name; })) VOICE_LIST.push({name:v.name,label:v.name+' ('+v.lang+')',src:'web'});
+      });
+    webVoice=vs.find(function(v){ return /^nl(-|_)/i.test(v.lang); }) || vs.find(function(v){ return /dutch|nederlands/i.test(v.name); }) || null;
+    if(VOICE_PREF){ const pick=vs.find(function(v){ return v.name===VOICE_PREF; }); if(pick) webVoice=pick; }
+  }
+  if(VOICE_PREF && b && b.setVoice){ try{ b.setVoice(VOICE_PREF); }catch(e){} }
+  return VOICE_LIST;
 }
+if(window.speechSynthesis){ collectVoices(); speechSynthesis.onvoiceschanged=function(){ collectVoices(); try{ render(); }catch(e){} }; }
+function setVoicePref(name){
+  VOICE_PREF=name||'';
+  if(VOICE_PREF) localStorage.setItem('hl_voice',VOICE_PREF); else localStorage.removeItem('hl_voice');
+  const b=androidBridge();
+  if(VOICE_PREF && b && b.setVoice){ try{ b.setVoice(VOICE_PREF); }catch(e){} }
+  if(window.speechSynthesis){
+    const vs=speechSynthesis.getVoices()||[];
+    const pick=vs.find(function(v){ return v.name===VOICE_PREF; });
+    if(pick) webVoice=pick;
+  }
+  toast(VOICE_PREF?'اتحفظ الصوت المختار':'رجعنا للصوت الافتراضي');
+  try{ render(); }catch(e){}
+}
+function dutchVoiceOk(){
+  const b=androidBridge();
+  if(b && b.hasDutch){ try{ return !!b.hasDutch(); }catch(e){} }
+  return !!webVoice || VOICE_LIST.length>0;
+}
+function voiceOptionsHtml(){
+  const list=collectVoices();
+  if(!list.length){
+    return '<div style="font-size:12px;background:rgba(232,115,74,.14);border:1px solid rgba(232,115,74,.4);border-radius:12px;padding:10px;line-height:1.7">⚠️ مفيش حزمة صوت هولندي على الجهاز. ركّبها من: إعدادات أندرويد ← اللغة والإدخال ← إخراج النص إلى كلام ← محرك Google TTS ← تثبيت بيانات الصوت ← الهولندية (Nederlands).</div>';
+  }
+  let h='<select onchange="setVoicePref(this.value)" style="width:100%;padding:12px;border-radius:12px;background:#141b24;color:#fff;border:1px solid rgba(255,255,255,.14);font-family:inherit;font-size:13px">';
+  h+='<option value="">افتراضي (أفضل صوت هولندي متاح)</option>';
+  list.forEach(function(v){
+    h+='<option value="'+esc(v.name)+'"'+(v.name===VOICE_PREF?' selected':'')+'>'+esc(v.label)+'</option>';
+  });
+  return h+'</select>';
+}
+function speakRate(text, factor){
+  const rate = Math.max(0.4, Math.min(1.6, rateBase()*(factor||1)));
+  const b = androidBridge();
+  if(('speechSynthesis' in window) && webVoice){
+    try{
+      speechSynthesis.cancel();
+      const u=new SpeechSynthesisUtterance(text);
+      u.lang='nl-NL'; u.rate=rate; u.voice=webVoice;
+      speechSynthesis.speak(u);
+      return;
+    }catch(e){}
+  }
+  if(b){
+    try{ b.speak(text, rate); return; }catch(e){ try{ b.speak(text); return; }catch(e2){} }
+  }
+  if('speechSynthesis' in window){
+    try{
+      speechSynthesis.cancel();
+      const u=new SpeechSynthesisUtterance(text);
+      u.lang='nl-NL'; u.rate=rate;
+      speechSynthesis.speak(u);
+      toast('مفيش حزمة صوت هولندي — ركّبها من إعدادات الجهاز');
+      return;
+    }catch(e){}
+  }
+  toast('الصوت مش مدعوم على المتصفح ده');
+}
+function speak(text){ speakRate(text, 1); }
 
 /* ---------- intensive course ---------- */
 const COURSE_PLANS={
@@ -673,7 +750,7 @@ function playConv(cid, idx){
   if(!('speechSynthesis' in window)){ toast('الصوت مش مدعوم'); return; }
   speechSynthesis.cancel();
   cv.lines.forEach(l=>{
-    const u=new SpeechSynthesisUtterance(l[0]); u.lang='nl-NL'; u.rate=.85; if(voice)u.voice=voice; speechSynthesis.speak(u);
+    const u=new SpeechSynthesisUtterance(l[0]); u.lang='nl-NL'; u.rate=Math.max(0.4,Math.min(1.6,rateBase())); if(voice)u.voice=voice; speechSynthesis.speak(u);
   });
 }
 
@@ -713,18 +790,29 @@ function viewAbout(){
       <button class="btn btn-o" onclick="speak('Hallo, ik leer Nederlands.')">🔊 جرّب الصوت</button>
       <button class="btn btn-o" onclick="resetAll()">🧹 تصفير التقدم</button>
     </div>
+    <div style="border-top:1px solid var(--line);margin-top:16px;padding-top:14px">
+      <div style="font-size:13px;font-weight:800;margin-bottom:8px">🔉 سرعة الصوت</div>
+      <div style="display:flex;gap:8px">
+        <button class="btn ${SPEED==='slow'?'btn-p':'btn-o'}" style="flex:1" onclick="setSpeed('slow')">🐢 بطيء</button>
+        <button class="btn ${SPEED==='normal'?'btn-p':'btn-o'}" style="flex:1" onclick="setSpeed('normal')">🚶 عادي</button>
+        <button class="btn ${SPEED==='fast'?'btn-p':'btn-o'}" style="flex:1" onclick="setSpeed('fast')">🐇 سريع</button>
+      </div>
+      <div style="font-size:11px;color:var(--muted);margin-top:8px">الافتراضي «بطيء» عشان تنطق كل كلمة بوضوح.</div>
+      <div style="font-size:13px;font-weight:800;margin:16px 0 8px">🗣️ صوت النطق</div>
+      ${voiceOptionsHtml()}
+    </div>
     <div style="text-align:right;border-top:1px solid var(--line);padding-top:14px;margin-top:16px">
       <div style="font-size:13px;font-weight:800;margin-bottom:6px">📺 إعلان التطبيق (بالهولندي)</div>
       <button class="btn btn-o" style="width:100%;margin-bottom:10px" onclick="playAppAd()">▶ اسمع الإعلان</button>
       <div id="appad"></div>
     </div>
-    <p style="font-size:10.5px;color:var(--muted);margin-top:18px">الإصدار 2 · 2026 · التطبيق شغال أوفلاين بعد أول تحميل</p>
+    <p style="font-size:10.5px;color:var(--muted);margin-top:18px">الإصدار 1.3.1 · 2026 · التطبيق شغال أوفلاين بعد أول تحميل</p>
   </section>`;
 }
 function playAppAd(){
   const a=DATA.appad; if(!a) return;
   chime('start');
-  speakSeq(a.lines.map(l=>l[0]), 1.02);
+  speakSeq(a.lines.map(l=>l[0]), 1);
   setTimeout(()=>chime('end'), 600 + a.lines.length*3000);
   const box=document.getElementById('appad');
   if(box) box.innerHTML=a.lines.map(l=>`<div class="line" style="margin-top:8px"><div class="nl">${esc(l[0])}</div><div class="ar">${esc(l[1])}</div></div>`).join('');
@@ -741,15 +829,16 @@ function speakRate(text, rate){
   if(!('speechSynthesis' in window)){ toast('الصوت مش مدعوم'); return; }
   try{ const u=new SpeechSynthesisUtterance(text); u.lang='nl-NL'; u.rate=rate||1; if(voice)u.voice=voice; speechSynthesis.speak(u); }catch(e){}
 }
-function speakSeq(lines, rate){
+function speakSeq(lines, factor){
   if(window.AndroidTTS && window.AndroidTTS.speak){
-    let t=300;
-    lines.forEach(l=>{ const d=Math.max(1400, l.length*75); setTimeout(()=>{ try{ window.AndroidTTS.speak(l); }catch(e){} }, t); t+=d+250; });
+    let t=0;
+    lines.forEach(l=>{ const d=Math.max(1500, l.length*95); setTimeout(()=>{ try{ speakRate(l, factor); }catch(e){} }, t); t+=d+300; });
     return;
   }
   if(!('speechSynthesis' in window)){ toast('الصوت مش مدعوم'); return; }
   speechSynthesis.cancel();
-  lines.forEach(l=>{ const u=new SpeechSynthesisUtterance(l); u.lang='nl-NL'; u.rate=rate||1; if(voice)u.voice=voice; speechSynthesis.speak(u); });
+  const r=Math.max(0.4,Math.min(1.6,rateBase()*(factor||1)));
+  lines.forEach(l=>{ const u=new SpeechSynthesisUtterance(l); u.lang='nl-NL'; u.rate=r; if(voice)u.voice=voice; speechSynthesis.speak(u); });
 }
 function chime(kind){
   try{
@@ -803,7 +892,7 @@ function paintListen(){
       <div style="margin-top:6px;font-size:11.5px;color:var(--muted)">تقدر تسمعها أكتر من مرة</div>
     </div>
     <div>${it.opts.map((o,i)=>`<button class="opt" onclick="answerListen(${i})">${esc(o.t)}</button>`).join('')}</div>`;
-  setTimeout(()=>speakRate(it.play, 0.95), 350);
+  setTimeout(()=>speakRate(it.play, 1), 350);
 }
 function answerListen(i){
   if(LQ.locked) return; LQ.locked=true;
@@ -919,7 +1008,7 @@ function viewAd(lvl, idx){
 function playAd(idx){
   const a=ADL[idx]||adsOf(curLevel())[idx]; if(!a) return;
   chime('start');
-  speakSeq(a.lines.map(l=>l[0]), 1.02);
+  speakSeq(a.lines.map(l=>l[0]), 1);
   setTimeout(()=>chime('end'), 600 + a.lines.length*3000);
 }
 function adAnswer(idx, qi, oi, el){
