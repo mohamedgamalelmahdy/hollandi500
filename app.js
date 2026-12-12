@@ -93,9 +93,34 @@ function voiceOptionsHtml(){
   });
   return h+'</select>';
 }
+/* ---- local neural audio (offline files) ---- */
+let AUDIO_INDEX=null, audioEl=null;
+function loadAudioIndex(){
+  if(AUDIO_INDEX!==null) return;
+  AUDIO_INDEX={};
+  try{
+    fetch('audio.json').then(function(r){ return r.ok?r.json():null; }).then(function(j){
+      if(j && typeof j==='object') AUDIO_INDEX=j;
+    }).catch(function(){});
+  }catch(e){}
+}
+loadAudioIndex();
+function playLocalAudio(text){
+  if(!AUDIO_INDEX || !text) return false;
+  const key=AUDIO_INDEX[text];
+  if(!key) return false;
+  try{
+    if(audioEl){ try{ audioEl.pause(); }catch(e){} }
+    audioEl=new Audio('audio/'+key+'.opus');
+    const pr=audioEl.play();
+    if(pr && pr.catch) pr.catch(function(){});
+    return true;
+  }catch(e){ return false; }
+}
 function speakRate(text, factor){
   const rate = Math.max(0.4, Math.min(1.6, rateBase()*(factor||1)));
   const b = androidBridge();
+  if(playLocalAudio(text)) return;
   if(('speechSynthesis' in window) && webVoice){
     try{
       speechSynthesis.cancel();
@@ -830,6 +855,15 @@ function speakRate(text, rate){
   try{ const u=new SpeechSynthesisUtterance(text); u.lang='nl-NL'; u.rate=rate||1; if(voice)u.voice=voice; speechSynthesis.speak(u); }catch(e){}
 }
 function speakSeq(lines, factor){
+  const local = AUDIO_INDEX && lines.every(function(l){ return AUDIO_INDEX[l]; });
+  if(local){
+    let t=0;
+    lines.forEach(function(l){
+      setTimeout(function(){ speakRate(l, factor); }, t);
+      t += Math.max(1600, l.length*95) + 250;
+    });
+    return;
+  }
   if(window.AndroidTTS && window.AndroidTTS.speak){
     let t=0;
     lines.forEach(l=>{ const d=Math.max(1500, l.length*95); setTimeout(()=>{ try{ speakRate(l, factor); }catch(e){} }, t); t+=d+300; });
