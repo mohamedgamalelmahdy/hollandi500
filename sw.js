@@ -1,4 +1,4 @@
-const C='hollandi500-v6';
+const C='hollandi500-v7';
 const ASSETS=['./','./index.html','./manifest.webmanifest','./icon.svg'];
 self.addEventListener('install',e=>{
   self.skipWaiting();
