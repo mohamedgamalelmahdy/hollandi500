@@ -15,7 +15,7 @@ const WORD = {}; ALL.forEach(w=>WORD[w.id]=w);
 
 let S = load();
 function load(){
-  try{ const s = JSON.parse(localStorage.getItem(LS)||'{}'); return {learned:s.learned||{}, quiz:s.quiz||{}, last:s.last||{}, seen:s.seen||0, cur:s.cur||'A1', streak:s.streak||{n:0,last:''}}; }
+  try{ const s = JSON.parse(localStorage.getItem(LS)||'{}'); return {learned:s.learned||{}, quiz:s.quiz||{}, last:s.last||{}, seen:s.seen||0, cur:s.cur||'A1', name:s.name||'', cert:s.cert||{}, streak:s.streak||{n:0,last:''}}; }
   catch(e){ return {learned:{},quiz:{},last:{},seen:0,cur:'A1',streak:{n:0,last:''}}; }
 }
 function save(){ try{ localStorage.setItem(LS, JSON.stringify(S)); }catch(e){} }
@@ -45,6 +45,67 @@ function speak(text){
   }catch(e){ toast('مش قادر أشغل الصوت'); }
 }
 
+/* ---------- certificates ---------- */
+function levelDone(code){
+  const chs=lvlChapters(code); if(!chs.length) return false;
+  return chs.every(c=>S.quiz[c.id] && (S.quiz[c.id].best||0)>=70);
+}
+function levelStats(code){
+  const chs=lvlChapters(code);
+  return {words:chs.reduce((a,c)=>a+c.words.length,0), chapters:chs.length,
+          convs:chs.reduce((a,c)=>a+c.convs.length,0),
+          quizDone:chs.filter(c=>S.quiz[c.id]&&(S.quiz[c.id].best||0)>=70).length};
+}
+function certSerial(code){
+  const base=(S.name||'student')+'-'+code; let h=7;
+  for(let i=0;i<base.length;i++) h=(h*31+base.charCodeAt(i))%99991;
+  return 'HND-'+code+'-'+new Date().getFullYear()+'-'+String(h).padStart(5,'0');
+}
+function certData(code){
+  if(!S.cert[code]){ S.cert[code]={s:certSerial(code), at:Date.now()}; save(); }
+  return S.cert[code];
+}
+function setName(v){ S.name=(v||'').trim(); save(); }
+function viewCerts(){
+  const rows=LEVELS.map(l=>{
+    const st=levelStats(l.code), done=levelDone(l.code);
+    return `<div class="cert-row"><div class="em">${done?'🏅':'🔒'}</div>
+      <div class="mid"><b>${l.title} · ${l.code}</b><span>${done?'مكتمل ✓ — تقدر تطبع شهادتك':st.quizDone+' من '+st.chapters+' اختبار ناجح · '+st.words+' كلمة'}</span></div>
+      ${done?`<button class="go on" onclick="go('#/cert/${l.code}')">اطبع</button>`:`<button class="go" onclick="go('#/quiz/${firstChapter(l.code)}')">ابدأ</button>`}</div>`;
+  }).join('');
+  return `<a class="back" href="#/">‹ الرئيسية</a>
+  <div class="sect"><h3>شهادات الإتمام</h3><span>لكل مستوى تخلصه</span></div>
+  <p style="font-size:12px;color:var(--muted);margin:0 0 6px">الشهادة بتتفتح لما تخلص كل اختبارات المستوى بنتيجة ٧٠٪ أو أكتر.</p>
+  <div class="cert-list">${rows}</div>`;
+}
+function viewCert(code){
+  const l=LEVEL[code]; if(!l) return '<p>المستوى مش موجود</p>';
+  if(!levelDone(code)) return `<a class="back" href="#/certs">‹ الشهادات</a>
+    <div class="cert-row"><div class="em">🔒</div><div class="mid"><b>${l.title}</b><span>لسه محتاج تخلص كل اختبارات المستوى بنتيجة ٧٠٪</span></div></div>`;
+  const st=levelStats(code), c=certData(code), d=new Date(c.at);
+  const ar=d.toLocaleDateString('ar-EG',{day:'numeric',month:'long',year:'numeric'});
+  const nl=d.toLocaleDateString('nl-NL',{day:'numeric',month:'long',year:'numeric'});
+  return `<a class="back no-print" href="#/certs">‹ الشهادات</a>
+  <div class="cert-wrap">
+    <div class="cert" id="certCard">
+      <div class="seal">NL</div>
+      <h1>شهادة إتمام</h1>
+      <div class="nl-sub">Certificaat van afronding</div>
+      <div class="app-name">تعلم الهولندية من الصفر · Nederlands leren vanaf nul</div>
+      <div class="lead">تشهد هذه الشهادة أن</div>
+      <div class="student" contenteditable="true" spellcheck="false" oninput="setName(this.textContent)">${esc(S.name||'اكتب اسمك هنا')}</div>
+      <div class="done-line">أتم دراسة ${l.title} (${l.code})</div>
+      <div class="stats"><span>${st.words} كلمة</span><span>${st.chapters} فصل</span><span>${st.convs} محادثة</span><span>${st.quizDone} اختبار ناجح</span></div>
+      <div class="meta"><span>التاريخ: ${ar}</span><span>Datum: ${nl}</span></div>
+      <div class="meta"><span class="serial">${c.s}</span><span>إعداد: الباشمهندس محمد المهدي</span></div>
+      <div class="note">هذه شهادة إتمام غير رسمية وغير معتمدة، صادرة من تطبيق تعليمي ولا تمثل أي جهة أو مؤسسة.<br>
+      Dit is geen officieel of geaccrediteerd certificaat. Het is een bewijs van afronding uit een leerapp en vertegenwoordigt geen instantie of instelling.</div>
+    </div>
+    <div class="cert-actions"><button class="btn btn-p" onclick="printCert()">اطبع أو احفظ PDF</button></div>
+  </div>`;
+}
+function printCert(){ window.print(); }
+
 /* ---------- router ---------- */
 function go(h){ location.hash = h; }
 window.addEventListener('hashchange', render);
@@ -58,6 +119,7 @@ function render(){
   else if(p[0]==='convs'||p[0]==='conv') navOn='convs';
   else if(p[0]==='grammar'||p[0]==='gram') navOn='grammar';
   else if(p[0]==='about') navOn='about';
+  else if(p[0]==='certs'||p[0]==='cert') navOn='home';
   else if(p[0]==='ads'||p[0]==='ad'||p[0]==='listen'||p[0]==='write') navOn='home';
   else if(p[0]==='w5k'||p[0]==='w5kcards') navOn='home';
   if(!p.length) app.innerHTML = viewHome();
@@ -75,6 +137,8 @@ function render(){
   else if(p[0]==='ad') app.innerHTML = viewAd(p[1]||curLevel(), +p[2]);
   else if(p[0]==='w5k') app.innerHTML = viewW5k(p[1]||'');
   else if(p[0]==='w5kcards') app.innerHTML = viewW5kCards();
+  else if(p[0]==='certs') app.innerHTML = viewCerts();
+  else if(p[0]==='cert') app.innerHTML = viewCert(p[1]||curLevel());
   else if(p[0]==='about') app.innerHTML = viewAbout();
   else app.innerHTML = viewHome();
   renderNav(navOn);
@@ -128,6 +192,7 @@ function viewHome(){
     <div class="cta">
       <button class="btn btn-p" onclick="go('#/cards/${lastId}')">▶ بطاقات ${esc(lc.name)}</button>
       <button class="btn btn-g" onclick="go('#/quiz/${lastId}')">اختبار سريع</button>
+      ${levelDone(L)?`<button class="btn btn-g" onclick="go('#/cert/${L}')">🏅 اطبع شهادتك</button>`:''}
     </div>
     <div class="credit">إعداد: <b>الباشمهندس محمد المهدي</b> · ${tot} كلمة محفوظة من ${ALL.length}</div>
   </section>
@@ -141,6 +206,7 @@ function viewHome(){
     <a class="tile" href="#/convs/${L}"><span class="e">${ico('chat',21)}</span><span class="t">محادثات</span></a>
     <a class="tile" href="#/grammar/${L}"><span class="e">${ico('compass',21)}</span><span class="t">قواعد</span></a>
     <a class="tile" href="#/ads/${L}"><span class="e">${ico('tv',21)}</span><span class="t">إعلانات</span></a>
+    <a class="tile" href="#/certs"><span class="e">${ico('check',21)}</span><span class="t">شهاداتي</span></a>
   </div>
 
   <div class="sect"><h3>كلمة النهاردة</h3><span>اسمعها مرة، وكررها 3 مرات</span></div>
