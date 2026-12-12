@@ -45,6 +45,208 @@ function speak(text){
   }catch(e){ toast('مش قادر أشغل الصوت'); }
 }
 
+/* ---------- intensive course ---------- */
+const COURSE_PLANS={
+  '30':{days:30,levels:['A1'],title:'كورس مكثف · ٣٠ يوم',sub:'المستوى الأول كامل، ٣٠ يوم متواصلين'},
+  '60':{days:60,levels:['A1','A2'],title:'كورس مكثف · ٦٠ يوم',sub:'المستويين الأول والتاني، خطوة كل يوم'}
+};
+function coursePlan(){ return (S.course && COURSE_PLANS[S.course.plan]) ? S.course.plan : null; }
+function coursePool(plan){ return ALL.filter(w=>COURSE_PLANS[plan].levels.indexOf(w.lvl)>=0); }
+function courseDays(plan){
+  const ws=coursePool(plan), cfg=COURSE_PLANS[plan], per=Math.max(1,Math.ceil(ws.length/cfg.days)), out=[];
+  for(let d=0; d<cfg.days; d++) out.push(ws.slice(d*per,(d+1)*per));
+  return out;
+}
+function courseDoneDays(){ const c=S.course; if(!c) return 0; return Object.keys(c.done||{}).length; }
+function courseToday(){
+  const plan=coursePlan(); if(!plan) return 1;
+  const cfg=COURSE_PLANS[plan], done=(S.course.done||{});
+  for(let d=1; d<=cfg.days; d++) if(!done[d]) return d;
+  return cfg.days;
+}
+function startCourse(plan){
+  if(!S.course || S.course.plan!==plan) S.course={plan:plan, start:Date.now(), done:{}, score:{}};
+  save(); go('#/course');
+}
+function viewCourse(){
+  const plan=coursePlan();
+  if(!plan){
+    return `<a class="back" href="#/">‹ الرئيسية</a>
+    <div class="crs-hero">
+      <h2>الكورس المكثف</h2>
+      <p>مسار يومي منفصل: كل يوم كلمات جديدة + استماع + كتابة + مراجعة، وتقدمك بيتحفظ لوحده.</p>
+      <div class="planrow">
+        <button class="planbtn" onclick="startCourse('30')">٣٠ يوم<small>${coursePool('30').length} كلمة · ${COURSE_PLANS['30'].levels.join(' + ')}</small></button>
+        <button class="planbtn" onclick="startCourse('60')">٦٠ يوم<small>${coursePool('60').length} كلمة · ${COURSE_PLANS['60'].levels.join(' + ')}</small></button>
+      </div>
+    </div>`;
+  }
+  const cfg=COURSE_PLANS[plan], days=courseDays(plan), today=courseToday(), done=courseDoneDays();
+  const pct=Math.round(done/cfg.days*100);
+  const grid=days.map((list,i)=>{
+    const d=i+1, isDone=(S.course.done||{})[d], isToday=d===today;
+    return `<button class="day ${isDone?'done':''} ${isToday?'today':''}" onclick="go('#/course/day/${d}')">${d}<small>${isDone?'✓':list.length+' كلمة'}</small></button>`;
+  }).join('');
+  return `<a class="back" href="#/">‹ الرئيسية</a>
+  <div class="crs-hero">
+    <h2>${cfg.title}</h2>
+    <p>${cfg.sub} · خلصت ${done} من ${cfg.days} يوم (${pct}%)</p>
+    <div class="bar" style="margin-top:12px"><i style="width:${pct}%"></i></div>
+    <div class="planrow">
+      <button class="btn btn-p" style="flex:1" onclick="go('#/course/day/${today}')">${done? 'كمّل يوم '+today : 'ابدأ يوم ١'}</button>
+      <button class="btn btn-g" onclick="if(confirm('تحب تبدأ خطة تانية؟ تقدمك في الخطة دي هيتصفر.')) startCourse('${plan==='30'?'60':'30'}')">${plan==='30'?'بدّل لـ٦٠ يوم':'بدّل لـ٣٠ يوم'}</button>
+    </div>
+  </div>
+  <div class="sect"><h3>أيام الكورس</h3><span>${days.length} يوم</span></div>
+  <div class="daygrid">${grid}</div>`;
+}
+let CS={day:1,step:0,list:[],i:0,ok:0,tot:0,ri:0};
+let CSQ=null, CSRQ=null;
+function viewCourseDay(day){
+  const plan=coursePlan(); if(!plan) return viewCourse();
+  const days=courseDays(plan), list=days[day-1];
+  if(!list || !list.length) return '<p>اليوم مش موجود</p>';
+  CS={day:day,step:0,list:list,i:0,ok:0,tot:0,ri:0,flip:false};
+  CSQ=null; CSRQ=null;
+  return `<a class="back" href="#/course">‹ الكورس</a>
+  <div class="sect"><h3>يوم ${day}</h3><span>${list.length} كلمة جديدة</span></div>
+  <div id="cstage"></div>`;
+}
+function csPaint(){
+  const st=document.getElementById('cstage'); if(!st) return;
+  const steps=['بطاقات اليوم','استماع','كتابة','مراجعة'];
+  const bar=`<div class="stepbar">${steps.map((s,i)=>`<i class="${i<=CS.step?'on':''}"></i>`).join('')}</div>
+    <p style="font-size:11.5px;color:var(--muted);margin:4px 0 12px">خطوة ${CS.step+1} من 4 · ${steps[CS.step]}</p>`;
+  if(CS.step===0){
+    const w=CS.list[CS.i];
+    st.innerHTML=bar+`
+      <div class="count">${CS.i+1} / ${CS.list.length}</div>
+      <div class="card-stage"><div class="flip ${CS.flip?'back':''}" onclick="csFlip()">
+        <div class="face"><div class="em">${w.em}</div><div class="nl">${esc(w.nl)}</div><div class="hint">اضغط تشوف المعنى والنطق</div></div>
+        <div class="face two"><div class="ar">${esc(w.ar)}</div><div class="pr">${esc(w.pr)}</div>
+          ${w.ex?`<div class="ex" style="max-width:320px"><div style="font-size:12.5px;font-weight:700">${esc(w.ex)}</div><div class="ar">${esc(w.exa||'')}</div></div>`:''}
+          <div class="hint">${esc(w.nl)}</div></div>
+      </div></div>
+      <div class="cardbar">
+        <button class="cbtn again" onclick="csPrev()">السابق</button>
+        <button class="mini" style="width:48px;height:48px;font-size:18px" onclick="speak('${esc(w.nl).replace(/'/g,"\\'")}')">🔊</button>
+        <button class="cbtn good" onclick="csNext()">${CS.i+1<CS.list.length?'التالي':'للاستماع'}</button>
+      </div>`;
+    return;
+  }
+  if(CS.step===1){ csPaintListen(bar); return; }
+  if(CS.step===2){ csPaintWrite(bar); return; }
+  csPaintReview(bar);
+}
+function csFlip(){ CS.flip=!CS.flip; csPaint(); }
+function csPrev(){ if(CS.i>0){CS.i--;CS.flip=false;csPaint();} }
+function csNext(){ if(CS.i+1<CS.list.length){CS.i++;CS.flip=false;csPaint();} else {CS.step=1;CS.i=0;CS.flip=false;csPaint();} }
+function csPaintListen(bar){
+  const st=document.getElementById('cstage');
+  const w=CS.list[CS.i];
+  if(!CSQ || CSQ.wid!==w.id){
+    const others=shuffle(CS.list.filter(x=>x.id!==w.id)).slice(0,2).map(x=>x.ar);
+    CSQ={wid:w.id, opts:shuffle([w.ar].concat(others))};
+  }
+  st.innerHTML=bar+`
+    <div class="count">${CS.i+1} / ${CS.list.length} · اسمع واختار المعنى</div>
+    <div class="qcard fade"><div class="em">🔊</div>
+      <div class="nl">${esc(w.nl)}</div>
+      <button class="btn btn-g" style="margin-top:10px" onclick="speak('${esc(w.nl).replace(/'/g,"\\'")}')">اسمع تاني</button></div>
+    <div id="opts">${CSQ.opts.map((o,i)=>`<button class="opt" onclick="csListenPick(${i},'${esc(o).replace(/'/g,"\\'")}')">${esc(o)}</button>`).join('')}</div>`;
+  speak(w.nl);
+}
+function csListenPick(i,val){
+  const w=CS.list[CS.i];
+  const ok = val===w.ar;
+  if(ok) CS.ok++;
+  CS.tot++;
+  document.querySelectorAll('#opts .opt').forEach((b,bi)=>{ if(bi===i) b.style.borderColor = ok? 'rgba(76,140,106,.9)':'rgba(200,90,90,.9)'; });
+  setTimeout(()=>{
+    if(CS.i+1<CS.list.length){CS.i++;CSQ=null;csPaint();}
+    else {CS.step=2;CS.i=0;csPaint();}
+  }, ok?450:1100);
+}
+function csPaintWrite(bar){
+  const st=document.getElementById('cstage');
+  const w=CS.list[CS.i];
+  st.innerHTML=bar+`
+    <div class="count">${CS.i+1} / ${CS.list.length} · اكتب الكلمة بالهولندي</div>
+    <div class="qcard fade"><div class="em">${w.em}</div>
+      <div style="font-size:22px;font-weight:900;margin-top:6px">${esc(w.ar)}</div>
+      <div class="q">${esc(w.pr)}</div></div>
+    <input id="win" class="winput" placeholder="اكتب هنا..." autocomplete="off" spellcheck="false" dir="ltr">
+    <div style="display:flex;gap:9px;margin-top:12px">
+      <button class="btn btn-p" style="flex:1" onclick="csCheckWrite()">تحقق</button>
+      <button class="mini" style="width:48px;height:48px;font-size:18px" onclick="speak('${esc(w.nl).replace(/'/g,"\\'")}')">🔊</button>
+    </div>
+    <div id="wfb" style="margin-top:10px;font-size:13px;min-height:20px"></div>`;
+  const inp=document.getElementById('win');
+  inp.addEventListener('keydown',e=>{ if(e.key==='Enter') csCheckWrite(); });
+  inp.focus();
+}
+function normNl(x){ return (x||'').toLowerCase().replace(/[.,!?;:'"]/g,'').replace(/\s+/g,' ').trim(); }
+function csCheckWrite(){
+  const w=CS.list[CS.i], inp=document.getElementById('win'), fb=document.getElementById('wfb');
+  const a=normNl(inp.value), b=normNl(w.nl), b2=b.replace(/^(de|het|een)\s+/,'');
+  const ok = a===b || a===b2;
+  CS.tot++; if(ok) CS.ok++;
+  inp.classList.remove('ok','bad'); inp.classList.add(ok?'ok':'bad');
+  fb.innerHTML = ok ? '<span style="color:#8FD6A9">صح ✓</span>' : `<span style="color:#E09A9A">الصح: <b dir="ltr">${esc(w.nl)}</b></span>`;
+  setTimeout(()=>{
+    if(CS.i+1<CS.list.length){CS.i++;csPaint();}
+    else {CS.step=3;CS.i=0;CS.ri=0;CSRQ=null;csPaint();}
+  }, ok?500:1400);
+}
+function csReviewWords(){
+  const plan=coursePlan(), days=courseDays(plan), prev=[];
+  for(let d=0; d<CS.day-1; d++) prev.push.apply(prev, days[d]||[]);
+  const pool = prev.length? prev : CS.list;
+  return shuffle(pool.slice()).slice(0, Math.min(8, pool.length));
+}
+function csPaintReview(bar){
+  const st=document.getElementById('cstage');
+  if(!CS.rv) CS.rv=csReviewWords();
+  if(CS.ri>=CS.rv.length) return csFinish();
+  const w=CS.rv[CS.ri];
+  if(!CSRQ || CSRQ.wid!==w.id){
+    const others=shuffle(ALL.filter(x=>x.ar!==w.ar)).slice(0,3);
+    CSRQ={wid:w.id, opts:shuffle([{t:w.ar,ok:true}].concat(others.map(o=>({t:o.ar,ok:false}))))};
+  }
+  st.innerHTML=bar+`
+    <div class="count">مراجعة ${CS.ri+1} / ${CS.rv.length}</div>
+    <div class="qcard fade"><div class="em">${w.em}</div>
+      <div class="nl">${esc(w.nl)}</div>
+      <div class="q">اختار المعنى الصح</div></div>
+    <div id="opts">${CSRQ.opts.map((o,i)=>`<button class="opt" onclick="csRevPick(${i},${o.ok})">${esc(o.t)}</button>`).join('')}</div>`;
+}
+function csRevPick(i,ok){
+  CS.tot++; if(ok) CS.ok++;
+  document.querySelectorAll('#opts .opt').forEach((b,bi)=>{ if(bi===i) b.style.borderColor = ok? 'rgba(76,140,106,.9)':'rgba(200,90,90,.9)'; });
+  setTimeout(()=>{ CS.ri++; CSRQ=null; csPaint(); }, ok?400:1000);
+}
+function csFinish(){
+  const pct = CS.tot? Math.round(CS.ok/CS.tot*100) : 100;
+  if(!S.course.done) S.course.done={};
+  if(!S.course.score) S.course.score={};
+  const first = !S.course.done[CS.day];
+  S.course.done[CS.day]=Date.now();
+  S.course.score[CS.day]=Math.max(S.course.score[CS.day]||0,pct);
+  save();
+  if(first && typeof updateStreak==='function') updateStreak();
+  const st=document.getElementById('cstage');
+  const plan=coursePlan(), cfg=COURSE_PLANS[plan], nextDay=Math.min(CS.day+1,cfg.days);
+  st.innerHTML=`<div class="crs-done fade">
+    <div class="big">🏅</div>
+    <h2>خلصت يوم ${CS.day}</h2>
+    <p>نتيجتك ${pct}% · ${CS.list.length} كلمة جديدة + مراجعة</p>
+    <div style="display:flex;gap:9px;margin-top:16px;justify-content:center;flex-wrap:wrap">
+      <button class="btn btn-p" onclick="go('#/course/day/${nextDay}')">يوم ${nextDay}</button>
+      <button class="btn btn-g" onclick="go('#/course')">كل الأيام</button>
+    </div></div>`;
+  toast('تمام! يوم '+CS.day+' اتسجل ✓');
+}
+
 /* ---------- certificates ---------- */
 function levelDone(code){
   const chs=lvlChapters(code); if(!chs.length) return false;
@@ -119,7 +321,7 @@ function render(){
   else if(p[0]==='convs'||p[0]==='conv') navOn='convs';
   else if(p[0]==='grammar'||p[0]==='gram') navOn='grammar';
   else if(p[0]==='about') navOn='about';
-  else if(p[0]==='certs'||p[0]==='cert') navOn='home';
+  else if(p[0]==='certs'||p[0]==='cert'||p[0]==='course') navOn='home';
   else if(p[0]==='ads'||p[0]==='ad'||p[0]==='listen'||p[0]==='write') navOn='home';
   else if(p[0]==='w5k'||p[0]==='w5kcards') navOn='home';
   if(!p.length) app.innerHTML = viewHome();
@@ -137,6 +339,7 @@ function render(){
   else if(p[0]==='ad') app.innerHTML = viewAd(p[1]||curLevel(), +p[2]);
   else if(p[0]==='w5k') app.innerHTML = viewW5k(p[1]||'');
   else if(p[0]==='w5kcards') app.innerHTML = viewW5kCards();
+  else if(p[0]==='course') app.innerHTML = (p[1]==='day') ? viewCourseDay(+p[2]) : viewCourse();
   else if(p[0]==='certs') app.innerHTML = viewCerts();
   else if(p[0]==='cert') app.innerHTML = viewCert(p[1]||curLevel());
   else if(p[0]==='about') app.innerHTML = viewAbout();
@@ -151,6 +354,7 @@ function render(){
   if(p[0]==='ads') ADL = adsOf(p[1]||curLevel());
   if(p[0]==='ad') ADL = adsOf(p[1]||curLevel());
   if(p[0]==='search') initSearch();
+  if(p[0]==='course' && p[1]==='day') csPaint();
   window.__view = p[0]||'home';
 }
 function renderNav(on){
@@ -206,7 +410,8 @@ function viewHome(){
     <a class="tile" href="#/convs/${L}"><span class="e">${ico('chat',21)}</span><span class="t">محادثات</span></a>
     <a class="tile" href="#/grammar/${L}"><span class="e">${ico('compass',21)}</span><span class="t">قواعد</span></a>
     <a class="tile" href="#/ads/${L}"><span class="e">${ico('tv',21)}</span><span class="t">إعلانات</span></a>
-    <a class="tile" href="#/certs"><span class="e">${ico('check',21)}</span><span class="t">شهاداتي</span></a>
+    <a class="tile" href="#/certs"><span class="e">${ico('award',21)}</span><span class="t">شهاداتي</span></a>
+    <a class="tile" href="#/course"><span class="e">${ico('fire',21)}</span><span class="t">الكورس المكثف</span></a>
   </div>
 
   <div class="sect"><h3>كلمة النهاردة</h3><span>اسمعها مرة، وكررها 3 مرات</span></div>
@@ -836,6 +1041,8 @@ const ICO = {
  compass:'<circle cx="12" cy="12" r="9"/><path d="m15 9-2 5-4 1 2-5z"/>',
  speak:'<path d="M11 5 6 9H3v6h3l5 4z"/><path d="M16 9a4 4 0 0 1 0 6"/>',
  plus:'<path d="M12 5v14M5 12h14"/>',
+ fire:'<path d="M12 2s5 5.5 5 10a5 5 0 0 1-10 0c0-1.7.8-3.2 1.6-4.3.5 1.6 1.6 2.3 2.4 2.3 0-2.6-1-5.6 1-8z"/>',
+ award:'<circle cx="12" cy="9" r="5"/><path d="m8.5 13.5-1.5 7 5-3 5 3-1.5-7"/>',
  play:'<path d="M7 4l13 8-13 8z"/>',
 };
 function ico(name, size){
