@@ -1,5 +1,5 @@
-const C='hollandi500-v7';
-const ASSETS=['./','./index.html','./manifest.webmanifest','./icon.svg'];
+const C='hollandi500-v8';
+const ASSETS=['./','./index.html','./app.js','./data.js','./manifest.webmanifest','./icon.svg'];
 self.addEventListener('install',e=>{
   self.skipWaiting();
   e.waitUntil(caches.open(C).then(c=>Promise.all(ASSETS.map(u=>c.add(new Request(u,{cache:'reload'})).catch(()=>{})))));
