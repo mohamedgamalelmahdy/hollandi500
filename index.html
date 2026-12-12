@@ -313,7 +313,7 @@ function viewChapter(id){
     <div class="row">
       <button class="btn" onclick="go('#/cards/${id}')">🗂️ بطاقات</button>
       <button class="btn" onclick="go('#/quiz/${id}')">✅ اختبار</button>
-      <button class="btn" onclick="go('#/convs')">💬 المحادثة</button>
+      <button class="btn" onclick="go('#/conv/${id}/0')">💬 المحادثة</button>
     </div>
   </section>
   <div class="sect"><h3>الكلمات</h3><span>اضغط 🔊 تسمع النطق</span></div>
@@ -413,7 +413,7 @@ function initQuiz(id){
   Q = {id, i:0, right:0, locked:false, qs: pick.map((it,idx)=>{
     const toArabic = idx%2===0;
     const distract = shuffle(others.filter(o=>o.ar!==it.w[1] && o.nl!==it.w[0]).slice()).slice(0,3);
-    const opts = shuffle([{t:it.w[1], ok:true, pr:it.w[2], nl:it.w[0]}, ...distract.map(d=>({t:toArabic?d.ar:d.nl, ok:false, pr:d.pr, nl:d.nl}))]);
+    const opts = shuffle([{t:toArabic?it.w[1]:it.w[0], ok:true, pr:it.w[2], nl:it.w[0]}, ...distract.map(d=>({t:toArabic?d.ar:d.nl, ok:false, pr:d.pr, nl:d.nl}))]);
     return {it, toArabic, opts};
   })};
   paintQuiz();
