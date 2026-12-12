@@ -3,7 +3,7 @@ const DATA = window.__DATA__; DATA.w5k = window.__W5K__||[];
 const LS = 'hollandi500.v2';
 const LEVELS = DATA.levels;
 const ALL = [];
-DATA.chapters.forEach(c => c.words.forEach((w,i)=>ALL.push({id:c.id+':'+i, c:c.id, lvl:c.level, nl:w[0], ar:w[1], pr:w[2], em:w[3]})));
+DATA.chapters.forEach(c => c.words.forEach((w,i)=>ALL.push({id:c.id+':'+i, c:c.id, lvl:c.level, nl:w[0], ar:w[1], pr:w[2], em:w[3], ex:w[4]||'', exa:w[5]||''})));
 const CHAPTER = {}; DATA.chapters.forEach(c=>CHAPTER[c.id]=c);
 const LEVEL = {}; LEVELS.forEach(l=>LEVEL[l.code]=l);
 const W5 = (DATA.w5k||[]).map((w,i)=>({i, id:'W5K:'+i, nl:w[0], ar:w[1], pr:w[2], em:w[3], ex:w[4], exa:w[5]}));
@@ -199,7 +199,7 @@ function viewChapter(id){
       const wid=id+':'+i, on=S.learned[wid];
       return `<div class="w">
         <div class="em">${w[3]}</div>
-        <div class="mid"><div class="nl">${esc(w[0])}</div><div class="ar">${esc(w[1])}</div><div class="pr">${esc(w[2])}</div></div>
+        <div class="mid"><div class="nl">${esc(w[0])}</div><div class="ar">${esc(w[1])}</div><div class="pr">${esc(w[2])}</div>${w[4]?`<div class="ex-line"><span class="nl">${esc(w[4])}</span><div>${esc(w[5]||'')}</div></div>`:''}</div>
         <div class="act">
           <button class="mini" onclick="speak('${esc(w[0]).replace(/'/g,"\\'")}')">🔊</button>
           <button class="mini ${on?'on':''}" onclick="toggleLearn('${wid}',this)">${on?'✓':'＋'}</button>
@@ -238,6 +238,7 @@ function paintCard(){
           <div class="ar">${esc(w[1])}</div>
           <div class="pr">${esc(w[2])}</div>
           <div class="nl" style="font-size:18px;opacity:.6">${esc(w[0])}</div>
+          ${w[4]?`<div class="ex" style="max-width:330px;text-align:center"><div style="font-size:12.5px;font-weight:700">${esc(w[4])}</div><div class="ar">${esc(w[5]||'')}</div></div>`:''}
           <div class="hint">${on?'محفوظة ✓':'لسه مش محفوظة'}</div>
         </div>
       </div>
@@ -362,7 +363,7 @@ function initSearch(){
     box.innerHTML = hits.length? `<p style="color:var(--muted);font-size:12px;margin:0 0 8px">${hits.length} نتيجة</p>` + hits.map(w=>{
       const on=S.learned[w.id];
       return `<div class="w"><div class="em">${w.em}</div>
-        <div class="mid"><div class="nl">${esc(w.nl)}</div><div class="ar">${esc(w.ar)}</div><div class="pr">${esc(w.pr)} · ${w.lvl} · الفصل ${CHAPTER[w.c].num}</div></div>
+        <div class="mid"><div class="nl">${esc(w.nl)}</div><div class="ar">${esc(w.ar)}</div><div class="pr">${esc(w.pr)} · ${w.lvl} · الفصل ${CHAPTER[w.c].num}</div>${w.ex?`<div class="ex-line"><span class="nl">${esc(w.ex)}</span><div>${esc(w.exa||'')}</div></div>`:''}</div>
         <div class="act"><button class="mini" onclick="speak('${esc(w.nl).replace(/'/g,"\\'")}')">🔊</button>
         <button class="mini ${on?'on':''}" onclick="toggleLearn('${w.id}',this)">${on?'✓':'＋'}</button></div></div>`;
     }).join('') : `<p style="color:var(--muted);font-size:13px">مفيش نتايج للكلمة دي.</p>`;
