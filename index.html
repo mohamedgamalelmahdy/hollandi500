@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#1E2A38">
-<title>هولندي ٥٠٠ · المستوى الأول</title>
-<meta name="description" content="تطبيق تعلم ٥٠٠ كلمة هولندية بالنطق العربي والمعنى والصورة، مع بطاقات واختبارات ومحادثات وقواعد. إعداد: الباشمهندس محمد المهدي.">
+<title>هولندي 500 · المستوى الأول</title>
+<meta name="description" content="تطبيق تعلم 500 كلمة هولندية بالنطق العربي والمعنى والصورة، مع بطاقات واختبارات ومحادثات وقواعد. إعداد: الباشمهندس محمد المهدي.">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23E8734A'/%3E%3Ctext x='32' y='44' font-size='34' text-anchor='middle' fill='white' font-family='sans-serif'%3EN%3C/text%3E%3C/svg%3E">
 <style>
@@ -85,7 +85,7 @@ button{font-family:inherit;cursor:pointer;border:0;background:none;color:inherit
 .w{display:flex;align-items:center;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:11px 12px;box-shadow:var(--shadow-sm)}
 .w .em{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;font-size:22px;background:#FFF3E9;flex:0 0 auto}
 .w .mid{flex:1;min-width:0}
-.w .nl{font-size:15px;font-weight:800}
+.w .nl{font-size:15px;font-weight:800;text-align:right}
 .w .ar{font-size:12.5px;color:var(--ink-2)}
 .w .pr{font-size:11.5px;color:var(--muted)}
 .w .act{display:flex;gap:6px;align-items:center}
@@ -164,7 +164,7 @@ input.search:focus{border-color:var(--orange)}
 </head>
 <body>
 <header class="appbar"><div class="wrap">
-  <div class="brand"><div class="logo">N</div><div>هولندي ٥٠٠<small>المستوى الأول · A1</small></div></div>
+  <div class="brand"><div class="logo">N</div><div>هولندي 500<small>المستوى الأول · A1</small></div></div>
   <div class="spacer"></div>
   <button class="iconbtn" id="btnAudioTest" title="تجربة الصوت">🔊</button>
 </div></header>
@@ -260,11 +260,11 @@ function viewHome(){
         <circle cx="46" cy="46" r="40" fill="none" stroke="rgba(255,255,255,.16)" stroke-width="8"/>
         <circle cx="46" cy="46" r="40" fill="none" stroke="#F2A15E" stroke-width="8" stroke-linecap="round"
           stroke-dasharray="${dash}" stroke-dashoffset="${off}"/></svg>
-        <div class="val"><div><b>${tot}</b><span>من ٥٠٠</span></div></div>
+        <div class="val"><div><b>${tot}</b><span>من 500</span></div></div>
       </div>
       <div>
         <h2>${tot? 'كمّل من حيث ما وقفت':'أهلاً بيك 👋'}</h2>
-        <p>${tot? `حفظت ${tot} كلمة · ${pct}% من الكتاب` : '٥٠٠ كلمة · ١٦ فصل · ٤٨ محادثة · ٩ صفحات قواعد'}</p>
+        <p>${tot? `حفظت ${tot} كلمة · ${pct}% من الكتاب` : '500 كلمة · 16 فصل · 48 محادثة · 9 صفحات قواعد'}</p>
       </div>
     </div>
     <div class="cta">
@@ -281,7 +281,7 @@ function viewHome(){
     <a class="tile" href="#/convs"><span class="e">💬</span><span class="t">محادثات</span></a>
   </div>
 
-  <div class="sect"><h3>كلمة النهاردة</h3><span>اسمعها مرة، وكررها ٣ مرات</span></div>
+  <div class="sect"><h3>كلمة النهاردة</h3><span>اسمعها مرة، وكررها 3 مرات</span></div>
   <div class="w fade">
     <div class="em">${w.em}</div>
     <div class="mid"><div class="nl">${esc(w.nl)}</div><div class="ar">${esc(w.ar)}</div><div class="pr">${esc(w.pr)}</div></div>
@@ -471,7 +471,7 @@ function viewQuiz(id){
 /* ---------- search ---------- */
 function viewSearch(){
   return `
-  <div class="sect" style="margin-top:16px"><h3>بحث</h3><span>٥٠٠ كلمة</span></div>
+  <div class="sect" style="margin-top:16px"><h3>بحث</h3><span>500 كلمة</span></div>
   <input class="search" id="q" placeholder="اكتب بالهولندي أو بالعربي… مثال: huis أو بيت" autocomplete="off">
   <div id="res" style="margin-top:14px"></div>`;
 }
@@ -526,7 +526,7 @@ function playConv(cid, idx){
 
 /* ---------- grammar ---------- */
 function viewGrammar(){
-  return `<div class="sect" style="margin-top:16px"><h3>القواعد</h3><span>٩ صفحات من الصفر</span></div>
+  return `<div class="sect" style="margin-top:16px"><h3>القواعد</h3><span>9 صفحات من الصفر</span></div>
   <div class="stagger">${DATA.grammar.map(g=>`<a class="conv" href="#/gram/${g.id}">
     <div class="e">${g.emoji}</div><div style="flex:1"><div style="font-weight:800;font-size:14px">${g.id}. ${esc(g.title)}</div>
     <div style="font-size:11.5px;color:var(--muted)">${g.rules.length} نقطة · أمثلة</div></div><div style="color:var(--muted)">›</div></a>`).join('')}</div>`;
@@ -545,8 +545,8 @@ function viewAbout(){
   const tot=totalLearned();
   return `<section class="about fade" style="margin-top:18px">
     <div class="seal">N</div>
-    <h2 style="font-size:20px">هولندي ٥٠٠ · المستوى الأول</h2>
-    <p style="color:var(--muted);font-size:13px;margin:6px 0 14px">تطبيق لتعلم الهولندي من الصفر: ٥٠٠ كلمة بالنطق العربي والمعنى والصورة، ١٦ فصل، محادثات جاهزة، و٩ صفحات قواعد.</p>
+    <h2 style="font-size:20px">هولندي 500 · المستوى الأول</h2>
+    <p style="color:var(--muted);font-size:13px;margin:6px 0 14px">تطبيق لتعلم الهولندي من الصفر: 500 كلمة بالنطق العربي والمعنى والصورة، 16 فصل، محادثات جاهزة، و9 صفحات قواعد.</p>
     <div style="border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:14px 0;margin:14px 0">
       <div style="font-size:12px;color:var(--muted)">إعداد</div>
       <div style="font-size:19px;font-weight:900;margin-top:2px">الباشمهندس محمد المهدي</div>
@@ -559,7 +559,7 @@ function viewAbout(){
       <button class="btn btn-o" onclick="speak('Hallo, ik leer Nederlands.')">🔊 جرّب الصوت</button>
       <button class="btn btn-o" onclick="resetAll()">🧹 تصفير التقدم</button>
     </div>
-    <p style="font-size:10.5px;color:var(--muted);margin-top:18px">الإصدار الأول · ٢٠٢٦ · التطبيق شغال أوفلاين بعد أول تحميل</p>
+    <p style="font-size:10.5px;color:var(--muted);margin-top:18px">الإصدار الأول · 2026 · التطبيق شغال أوفلاين بعد أول تحميل</p>
   </section>`;
 }
 function resetAll(){
