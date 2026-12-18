@@ -10,13 +10,16 @@ const W5 = (DATA.w5k||[]).map((w,i)=>({i, id:'W5K:'+i, nl:w[0], ar:w[1], pr:w[2]
 const lvlChapters = code => DATA.chapters.filter(c=>c.level===code);
 const lvlGrammar = code => DATA.grammar.filter(g=>g.level===code);
 const firstChapter = code => (lvlChapters(code)[0]||DATA.chapters[0]).id;
-function curLevel(){ return (S.cur && LEVEL[S.cur]) ? S.cur : LEVELS[0].code; }
+function curLevel(){ const c=(S.cur && LEVEL[S.cur]) ? S.cur : LEVELS[0].code; if(lvlOpen(c)) return c; const i=climbIdx(); return i<LEVELS.length ? LEVELS[i].code : c; }
 const WORD = {}; ALL.forEach(w=>WORD[w.id]=w);
 
 let S = load();
 function load(){
-  try{ const s = JSON.parse(localStorage.getItem(LS)||'{}'); return {learned:s.learned||{}, quiz:s.quiz||{}, last:s.last||{}, seen:s.seen||0, cur:s.cur||'A1', name:s.name||'', cert:s.cert||{}, streak:s.streak||{n:0,last:''}}; }
-  catch(e){ return {learned:{},quiz:{},last:{},seen:0,cur:'A1',streak:{n:0,last:''}}; }
+  const base = {learned:{},quiz:{},last:{},seen:0,cur:'A1',name:'',cert:{},streak:{n:0,last:''}};
+  try{
+    const s = JSON.parse(localStorage.getItem(LS)||'{}');
+    return Object.assign(base, s||{});
+  }catch(e){ return base; }
 }
 function save(){ try{ localStorage.setItem(LS, JSON.stringify(S)); }catch(e){} }
 function learnedCount(cid){ return ALL.filter(w=>w.c===cid && S.learned[w.id]).length }
@@ -410,6 +413,440 @@ function viewCert(code){
 }
 function printCert(){ window.print(); }
 
+/* ---------- climb: سلّم المستويات + امتحان المستوى ---------- */
+const STEP_FUN = {
+  A1:{nick:'«هالو… وبعدين؟»', joke:'بتقول هالو وبتبص حواليك مستني حد يكمّل'},
+  A2:{nick:'«بقيت تفهم اللي بيقولوه»', joke:'تسمع «hoeveel kost het?» ومش بتتصرف'},
+  B1:{nick:'«بتغلط وبتكمل»', joke:'بتعمل غلطة في نص الجملة وتكمّل… ودي أصعب حاجة'},
+  B2:{nick:'«بتقول رأيك»', joke:'بتقول «volgens mij» بثقة ومحدش بيفهمك غلط'},
+};
+const TOP_STEP = {nick:'السطوح', joke:'كله واقف فوق بيشرب شاي والمنظر يستاهل'};
+const DOODLES = [
+  {e:'🐈', c:'القطة بتراقب تقدّمك'},
+  {e:'☕', c:'قهوة الدرجة الجاية'},
+  {e:'🐟', c:'السمكة مش مهتمة'},
+  {e:'📦', c:'كرتونة أوهام'},
+  {e:'🐸', c:'الضفدعة بتقول ribbit'},
+  {e:'🪴', c:'النبتة بتشجّعك'},
+];
+const PART_AR = {listen:'استماع', write:'كتابة', speak:'كلام'};
+const PART_EM = {listen:'ear', write:'pen', speak:'speak'};
+const TIER_AR = {easy:'سهل', mid:'متوسط', hard:'صعب'};
+
+function climbState(){
+  if(!S.climb || typeof S.climb!=='object') S.climb={unlocked:['A1'], pass:{}, tries:{}};
+  const c=S.climb;
+  if(!Array.isArray(c.unlocked) || !c.unlocked.length) c.unlocked=['A1'];
+  if(c.unlocked.indexOf('A1')<0) c.unlocked.unshift('A1');
+  c.pass = c.pass||{}; c.tries = c.tries||{};
+  return c;
+}
+function climbMigrate(){
+  const c=climbState(); let changed=false;
+  LEVELS.forEach(function(l,i){
+    if(i===0) return;
+    const prev=LEVELS[i-1].code;
+    if(c.unlocked.indexOf(l.code)<0 && c.unlocked.indexOf(prev)>=0 && levelDone(prev)){ c.unlocked.push(l.code); changed=true; }
+  });
+  if(changed) save();
+}
+function lvlPassed(code){ return !!climbState().pass[code]; }
+function lvlOpen(code){
+  if(code==='TOP') return lvlPassed(LEVELS[LEVELS.length-1].code);
+  return climbState().unlocked.indexOf(code)>=0;
+}
+function climbIdx(){
+  for(let i=0;i<LEVELS.length;i++){ if(!lvlPassed(LEVELS[i].code)) return i; }
+  return LEVELS.length;
+}
+function prevLockName(code){
+  const i=LEVELS.findIndex(function(l){ return l.code===code; });
+  return i>0 ? LEVELS[i-1].code : 'A1';
+}
+function unlockNext(code){
+  const c=climbState();
+  const i=LEVELS.findIndex(function(l){ return l.code===code; });
+  const nxt=LEVELS[i+1];
+  if(nxt && c.unlocked.indexOf(nxt.code)<0){ c.unlocked.push(nxt.code); return nxt.code; }
+  return null;
+}
+function stepOf(code){ return STEP_FUN[code]||{nick:code,joke:''}; }
+function stepIndex(code){
+  const i=LEVELS.findIndex(function(l){ return l.code===code; });
+  return i<0 ? 0 : i;
+}
+
+/* --- الشكل: السلّم --- */
+function climbToon(){
+  return `<svg class="toon" viewBox="0 0 60 74" aria-hidden="true">
+    <ellipse cx="30" cy="68" rx="16" ry="4" fill="rgba(0,0,0,.45)"/>
+    <rect x="21" y="41" width="18" height="21" rx="8" fill="#3E8FB0"/>
+    <rect x="22" y="57" width="7" height="12" rx="3.5" fill="#22303F"/>
+    <rect x="32" y="57" width="7" height="12" rx="3.5" fill="#22303F"/>
+    <path d="M39 46l9-9" stroke="#F2C9A0" stroke-width="5" stroke-linecap="round"/>
+    <circle cx="30" cy="30" r="13" fill="#F2C9A0"/>
+    <path d="M17 27a13 13 0 0 1 26 0z" fill="#D9A441"/>
+    <rect x="16.5" y="25" width="27" height="4" rx="2" fill="#F0C071"/>
+    <circle cx="25.5" cy="31" r="1.7" fill="#22303F"/>
+    <circle cx="34.5" cy="31" r="1.7" fill="#22303F"/>
+    <path d="M26 36.5q4 3.2 8 0" stroke="#22303F" fill="none" stroke-width="1.7" stroke-linecap="round"/>
+  </svg>`;
+}
+function climbStepHtml(code, i, state){
+  const isTop = code==='TOP';
+  const meta = isTop ? TOP_STEP : stepOf(code);
+  const lv = isTop ? null : LEVEL[code];
+  const d = DOODLES[i % DOODLES.length];
+  const pass = !isTop ? climbState().pass[code] : null;
+  const tries = !isTop ? (climbState().tries[code]||0) : 0;
+  const title = isTop ? 'السطوح 🏆' : lv.title+' · '+code;
+  const nick = isTop ? 'آخر درجة — والمنظر يستاهل' : meta.nick;
+  let badge='', foot='';
+  if(state==='now'){
+    badge = `<span class="cbadge now">انت هنا</span>`;
+    foot = isTop
+      ? `<div class="cfoot"><span class="csub">وصلت لآخر درجة — مبروك يا بطل</span></div>`
+      : `<p class="cjoke">${esc(meta.joke)}</p>
+         <div class="cfoot"><span class="csub">${tries? 'جرّبت الامتحان '+tries+' مرة — محتاج ٧٠٪':'امتحان المستوى: استماع وكتابة وكلام'}</span>
+         <button class="cbtn-p" onclick="startTest('${code}')">${tries?'عيد الامتحان':'ابدأ الامتحان'}</button></div>`;
+  } else if(state==='done'){
+    badge = `<span class="cbadge done">عدّيتها ✓</span>`;
+    if(pass) foot = `<div class="cfoot"><span class="csub">نتيجتك ${pass.pct}٪ · تقدر تعيده في أي وقت</span><button class="cbtn-g" onclick="startTest('${code}')">عيد</button></div>`;
+  } else {
+    badge = `<span class="cbadge lock">${ico('lock',10)} مقفول</span>`;
+  }
+  const tap = state==='locked' ? ` onclick="lockedNudge('${code}')"` : '';
+  return `<div class="stair ${state}" style="--i:${i};--lc:${isTop?'#D9A441':(lv.color||'#D9A441')}"${tap}>
+    <span class="doodle" title="${esc(d.c)}">${d.e}</span>
+    <div class="tread">
+      ${state==='now'?`<div class="me">${climbToon()}<span class="bub">${isTop?'وصلت!':'أنا هنا'}</span></div>`:''}
+      <div class="ctop">
+        <div class="ccode">${isTop?'🏆':code}</div>
+        <div class="cmeta"><b>${esc(title)}</b><span class="nick">${esc(nick)}</span></div>
+        ${badge}
+      </div>
+      ${foot}
+    </div>
+  </div>`;
+}
+function viewClimb(){
+  climbMigrate();
+  const idx = climbIdx();
+  const allDone = idx>=LEVELS.length;
+  const rows=[];
+  rows.push(climbStepHtml('TOP', LEVELS.length, allDone?'now':'locked'));
+  for(let i=LEVELS.length-1;i>=0;i--){
+    const code=LEVELS[i].code;
+    rows.push(climbStepHtml(code, i, i<idx?'done':(i===idx?'now':'locked')));
+  }
+  const cur = allDone ? null : LEVELS[idx];
+  const passedN = LEVELS.filter(function(l){ return lvlPassed(l.code); }).length;
+  const head = allDone
+    ? `<h2>وصلت للسطوح 🏆</h2><p>خلصت الأربع مستويات. الصعود اللي بعده: تكلّم مع هولندي حقيقي وابقى فاكر إنك بدأت بـ«هالو».</p>`
+    : `<h2>انت واقف في <b>${cur.code}</b> · الدرجة ${idx+1} من ${LEVELS.length+1}</h2>
+       <p>${passedN? `عدّيت ${passedN} ${passedN===1?'مستوى':'مستويات'}، وفاضل ${LEVELS.length-passedN}.` : 'لسه في أول درجة — ودي أحلى درجة، كله جديد.'}
+       الدرجة اللي فوق بتتفتح لما تعدّي امتحان اللي انت فيها.</p>`;
+  return `<section class="climbhead fade">
+    <div class="chead-row"><span class="pill">سلّمك</span><span class="pill ghost">${passedN} من ${LEVELS.length} مستويات</span></div>
+    ${head}
+    <div class="cmeter">${LEVELS.map(function(l,i){
+      const cls = lvlPassed(l.code)?'done':(i===idx?'now':'lock');
+      return `<i class="${cls}" title="${l.code}"></i>`;
+    }).join('')}</div>
+    ${allDone?'':`<button class="btn btn-p" style="margin-top:14px;width:100%" onclick="startTest('${cur.code}')">${(climbState().tries[cur.code]?'عيد امتحان ':'امتحن ')+cur.code}</button>`}
+  </section>
+  <div class="stairs">${rows.join('')}</div>
+  <p class="climbnote">الامتحان ١٦ سؤال: ٦ استماع، ٦ كتابة، ٤ كلام — والأسئلة بتصعب واحدة واحدة. لازم ٧٠٪ في الاستماع والكتابة، وتسمّع صوتك في جزء الكلام.</p>`;
+}
+function lockedNudge(code){
+  const prev = code==='TOP' ? LEVELS[LEVELS.length-1].code : prevLockName(code);
+  toast(`${code==='TOP'?'السطوح':code} مقفول — عدّي امتحان ${prev} الأول`);
+  try{ speak('Nog niet. Eerst de toets.'); }catch(e){}
+}
+function viewLocked(code){
+  const lv = LEVEL[code]||{title:code};
+  return `<div class="lockedbox fade">
+    <div class="em">${ico('lock',38)}</div>
+    <h2>${code} لسه مقفول</h2>
+    <p>عدّي امتحان <b>${prevLockName(code)}</b> الأول. ولو جبت أقل من ٧٠٪ مش نهاية العالم — تعيده تاني، والمستوى بيفضل مستنيك.</p>
+    <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:16px">
+      <button class="btn btn-p" onclick="go('#/climb')">شوف سلّمك</button>
+      <button class="btn btn-g" onclick="go('#/')">الرئيسية</button>
+    </div>
+  </div>`;
+}
+
+/* --- امتحان المستوى --- */
+let TQ = null;
+let REC = {stream:null, rec:null, chunks:[], urls:{}, busy:false};
+
+function lvlWordsOf(code){ return ALL.filter(function(w){ return w.lvl===code; }); }
+function uniqPush(arr, t){ if(t && arr.indexOf(t)<0) arr.push(t); return arr; }
+function opts4(correct, pool, keyFn){
+  const out=[{t:correct, ok:true}];
+  const seen=[correct];
+  const src=shuffle(pool.slice());
+  for(let i=0;i<src.length && out.length<4;i++){
+    const t=keyFn(src[i]);
+    if(!t || seen.indexOf(t)>=0) continue;
+    seen.push(t); out.push({t:t, ok:false});
+  }
+  return shuffle(out);
+}
+function buildTest(code){
+  const pool = lvlWordsOf(code);
+  const withEx = pool.filter(function(w){ return w.ex && w.exa && w.ex.length>10; });
+  const easy = shuffle(pool.filter(function(w){ return !w.ex && w.nl.length<=7; }).slice());
+  const mid = shuffle(pool.filter(function(w){ return !w.ex && w.nl.length>7; }).slice());
+  const hard = shuffle(withEx.slice());
+  const take = function(list,n,fallback){ const out=list.splice(0,n); while(out.length<n && fallback.length) out.push(fallback.splice(0,1)[0]); return out; };
+  const easyF=easy.slice(), midF=mid.slice(), hardF=hard.slice();
+  const listen=[], write=[], speak=[];
+  take(easy.slice(),2,easyF).forEach(function(w){
+    listen.push({part:'listen',tier:'easy',spoken:w.nl,opts:opts4(w.ar,pool,function(x){return x.ar;}),w:w});
+    write.push({part:'write',tier:'easy',prompt:w.ar,answer:w.nl,hint:w.nl.split('').map(function(ch,i){ return i<2?ch:(ch===' '?' ':'_'); }).join(' '),w:w});
+  });
+  take(mid.slice(),2,midF).forEach(function(w){
+    listen.push({part:'listen',tier:'mid',spoken:w.nl,opts:opts4(w.ar,pool,function(x){return x.ar;}),w:w});
+    write.push({part:'write',tier:'mid',prompt:w.ar,answer:w.nl,hint:'',w:w});
+  });
+  take(hard.slice(),2,hardF).forEach(function(w){
+    listen.push({part:'listen',tier:'hard',spoken:w.ex,opts:opts4(w.exa,pool,function(x){return x.exa;}),w:w});
+    write.push({part:'write',tier:'hard',prompt:w.exa,answer:w.ex,hint:'اكتب الجملة الهولندية كاملة',w:w});
+  });
+  const sp = [];
+  take(easy.slice(0,4),2,easyF).forEach(function(w){ sp.push({text:w.nl,ar:w.ar,tier:'easy',w:w}); });
+  take(mid.slice(0,3),1,midF).forEach(function(w){ sp.push({text:w.nl,ar:w.ar,tier:'mid',w:w}); });
+  take(hard.slice(0,3),1,hardF).forEach(function(w){ sp.push({text:w.ex,ar:w.exa,tier:'hard',w:w}); });
+  sp.forEach(function(it){ it.part='speak'; speak.push(it); });
+  return {code:code, listen:listen, write:write, speak:speak, part:'listen', i:0, right:0, wrong:0, locked:false, spoken:{}, micOff:false, lastOk:null, lastAnswer:''};
+}
+function startTest(code){
+  if(!lvlOpen(code)){ lockedNudge(code); return; }
+  TQ = buildTest(code);
+  REC={stream:null, rec:null, chunks:[], urls:{}, busy:false};
+  go('#/climb/test/'+code);
+  if(parts()[0]==='climb' && parts()[1]==='test') paintTest();
+}
+function testItems(){ return TQ ? TQ[TQ.part] : []; }
+function testTotal(){ return TQ.listen.length + TQ.write.length; }
+function nextPart(){
+  if(TQ.part==='listen'){ TQ.part='write'; TQ.i=0; TQ.locked=false; paintTest(); }
+  else if(TQ.part==='write'){ TQ.part='speak'; TQ.i=0; TQ.locked=false; paintTest(); }
+  else testFinish();
+}
+function viewClimbTest(code){
+  if(!lvlOpen(code)) return viewLocked(code);
+  if(!TQ || TQ.code!==code){
+    TQ = buildTest(code);
+    REC={stream:null, rec:null, chunks:[], urls:{}, busy:false};
+  }
+  setTimeout(paintTest, 0);
+  return `<a class="back" href="#/climb">‹ سلّمك</a><div id="tstage"></div>`;
+}
+function testHead(){
+  const items=testItems();
+  const partIdx={listen:0,write:1,speak:2}[TQ.part];
+  const dots=[0,1,2].map(function(k){
+    const st = k<partIdx?'done':(k===partIdx?'now':'');
+    return `<i class="${st}"></i>`;
+  }).join('');
+  const prog = items.length? `<span>${TQ.i+1} من ${items.length}</span>` : '';
+  return `<div class="thead">
+      <div class="tpart">${ico(PART_EM[TQ.part],16)} <b>${PART_AR[TQ.part]}</b> ${prog}</div>
+      <div class="tdots">${dots}</div>
+    </div>`;
+}
+function paintTest(){
+  const st=document.getElementById('tstage'); if(!st||!TQ) return;
+  const items=testItems();
+  if(TQ.part!=='speak' && TQ.i>=items.length){ nextPart(); return; }
+  if(TQ.part==='listen') return tPaintListen(st);
+  if(TQ.part==='write') return tPaintWrite(st);
+  return paintSpeak(st);
+}
+function tPaintListen(st){
+  const it=testItems()[TQ.i]; if(!it){ nextPart(); return; }
+  st.innerHTML = testHead() + `
+    <div class="qcard fade">
+      <div class="tem">${ico('ear',34)}</div>
+      <div class="q">${it.tier==='hard'?'اسمع الجملة واختار معناها':'اسمع الكلمة واختار معناها'}</div>
+      <button class="bigspk" onclick="speakTest()">🔊 اسمع تاني</button>
+      <div class="tierchip ${it.tier}">${TIER_AR[it.tier]}</div>
+    </div>
+    <div id="opts">${it.opts.map(function(o,i){
+      return `<button class="opt" data-i="${i}" onclick="tAns(${i})"><span>${esc(o.t)}</span></button>`;
+    }).join('')}</div>
+    <div class="tfoot">المجموع: ${TQ.right} صح · ${TQ.wrong} غلط</div>`;
+  if(!TQ.locked && dutchVoiceOk()) setTimeout(function(){ if(TQ && TQ.part==='listen') speakTest(); }, 220);
+}
+function speakTest(){
+  const it=testItems()[TQ.i]; if(!it) return;
+  try{ speak(it.spoken); }catch(e){}
+}
+function tAns(i){
+  if(!TQ || TQ.locked) return;
+  TQ.locked=true;
+  const it=testItems()[TQ.i];
+  const btns=document.querySelectorAll('.opt');
+  const ok=it.opts[i] && it.opts[i].ok;
+  btns.forEach(function(b,j){ if(it.opts[j].ok) b.classList.add('correct'); });
+  if(!ok && btns[i]) btns[i].classList.add('wrong');
+  if(ok) TQ.right++; else TQ.wrong++;
+  setTimeout(function(){
+    TQ.locked=false; TQ.i++;
+    if(TQ.i>=testItems().length) nextPart(); else paintTest();
+  }, ok?650:1100);
+}
+function normAns(x){
+  return (x||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'')
+    .replace(/[.,!?;:'"«»]/g,'').replace(/\s+/g,' ').trim();
+}
+function tPaintWrite(st){
+  const it=testItems()[TQ.i]; if(!it){ nextPart(); return; }
+  st.innerHTML = testHead() + `
+    <div class="qcard fade">
+      <div class="tem">${it.w.em||ico('pen',30)}</div>
+      <div class="ar" style="font-size:19px;font-weight:800;margin-top:6px">${esc(it.prompt)}</div>
+      <div class="q">${it.tier==='hard'?'اكتب الجملة بالهولندي':'اكتب الكلمة بالهولندي'}</div>
+      ${it.hint?`<div class="hintbox nl">${esc(it.hint)}</div>`:''}
+      <div class="tierchip ${it.tier}">${TIER_AR[it.tier]}</div>
+    </div>
+    <input class="winput nl" id="tinput" dir="ltr" autocomplete="off" autocapitalize="off" spellcheck="false"
+      placeholder="typ hier…" onkeydown="if(event.key==='Enter')wSubmit()" ${TQ.locked?'disabled':''}>
+    <div id="wfb" class="wfb"></div>
+    <button class="btn btn-p" style="width:100%;margin-top:10px" onclick="wSubmit()" ${TQ.locked?'disabled':''}>تحقق</button>
+    <div class="tfoot">المجموع: ${TQ.right} صح · ${TQ.wrong} غلط</div>`;
+  const el=document.getElementById('tinput');
+  if(el && !TQ.locked) setTimeout(function(){ try{ el.focus(); }catch(e){} }, 120);
+}
+function wSubmit(){
+  if(!TQ || TQ.locked) return;
+  const it=testItems()[TQ.i]; if(!it) return;
+  const el=document.getElementById('tinput');
+  const val=el? el.value : '';
+  if(!val.trim()){ toast('اكتب حاجة الأول 🙂'); return; }
+  TQ.locked=true;
+  const ok = normAns(val)===normAns(it.answer);
+  if(ok) TQ.right++; else TQ.wrong++;
+  const fb=document.getElementById('wfb');
+  if(fb) fb.innerHTML = ok
+    ? `<div class="fbok">صح ✓ <span class="nl">${esc(it.answer)}</span></div>`
+    : `<div class="fbbad">مش هي… الصح: <span class="nl">${esc(it.answer)}</span></div>`;
+  if(ok) try{ speak(it.answer); }catch(e){}
+  setTimeout(function(){
+    TQ.locked=false; TQ.i++;
+    if(TQ.i>=testItems().length) nextPart(); else paintTest();
+  }, ok?800:1700);
+}
+function recSupported(){ return !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.MediaRecorder); }
+function recToggle(){
+  if(!TQ) return;
+  if(REC.rec && REC.rec.state==='recording'){ try{ REC.rec.stop(); }catch(e){} return; }
+  if(!recSupported()){ TQ.micOff=true; paintTest(); return; }
+  navigator.mediaDevices.getUserMedia({audio:true}).then(function(stream){
+    REC.stream=stream; REC.chunks=[];
+    const m=new MediaRecorder(stream);
+    REC.rec=m;
+    m.ondataavailable=function(e){ if(e.data && e.data.size) REC.chunks.push(e.data); };
+    m.onstop=function(){
+      const blob=new Blob(REC.chunks,{type:(REC.chunks[0]&&REC.chunks[0].type)||'audio/webm'});
+      if(REC.urls[TQ.i]){ try{ URL.revokeObjectURL(REC.urls[TQ.i]); }catch(e){} }
+      REC.urls[TQ.i]=URL.createObjectURL(blob);
+      try{ stream.getTracks().forEach(function(t){ t.stop(); }); }catch(e){}
+      REC.rec=null; REC.stream=null;
+      TQ.spoken[TQ.i]='rec';
+      paintTest();
+    };
+    m.start();
+    paintTest();
+  }).catch(function(){
+    TQ.micOff=true; REC.rec=null; REC.stream=null;
+    toast('مش قادر أوصل للمايك — اسمع النموذج وقولها بصوت عالي');
+    paintTest();
+  });
+}
+function markSaid(){ if(!TQ) return; TQ.spoken[TQ.i]='tick'; paintTest(); }
+function speakNext(){ if(!TQ) return; TQ.i++; if(TQ.i>=testItems().length) nextPart(); else paintTest(); }
+function paintSpeak(st){
+  const items=testItems();
+  if(TQ.i>=items.length){ nextPart(); return; }
+  const it=items[TQ.i];
+  const done=TQ.spoken[TQ.i];
+  const url=REC.urls[TQ.i];
+  const recording=!!(REC.rec && REC.rec.state==='recording');
+  st.innerHTML = testHead() + `
+    <div class="qcard fade">
+      <div class="tem">${ico('speak',34)}</div>
+      <div class="q">${it.tier==='hard'?'قول الجملة دي':'قول الكلمة دي'}</div>
+      <div class="nl" style="font-size:${it.text.length>18?'19':'28'}px;font-weight:900;margin-top:8px;line-height:1.5">${esc(it.text)}</div>
+      <div class="ar" style="font-size:12.5px;color:var(--muted);margin-top:4px">${esc(it.ar||'')}</div>
+      <button class="bigspk" onclick="speakTest()">🔊 اسمع النموذج</button>
+      <div class="tierchip ${it.tier}">${TIER_AR[it.tier]}</div>
+    </div>
+    <div class="recbox ${done?'ok':''}">
+      <button class="recbtn ${recording?'on':''}" onclick="recToggle()">${recording?'⏹ وقّف التسجيل':'🎙 سجّل صوتك'}</button>
+      <div class="rechint">${TQ.micOff
+        ? 'المايك مش متاح على الجهاز ده — اسمع النموذج وقولها بصوت عالي، وبعدين دوس «قلتها»'
+        : (done?'تمام — اسمع نفسك وقارن بالنموذج':'دوس سجّل، قول الكلمة، وبعدين اسمع نفسك')}</div>
+      ${url?`<audio class="recaudio" controls src="${url}"></audio>`:''}
+      <div class="recacts">
+        ${done?`<span class="recdone">✓ ${done==='rec'?'اتسجلت':'قلتها'}</span>`:''}
+        <button class="btn btn-g" onclick="markSaid()">قلتها بصوت عالي</button>
+      </div>
+    </div>
+    <div class="tfoot">تكلّمت في ${Object.keys(TQ.spoken).length} من ${items.length} — مش بنحسب نطقك آلي، انت اللي بتحكم</div>
+    <button class="btn btn-p" style="width:100%;margin-top:10px" onclick="speakNext()">${TQ.i+1>=items.length?'خلّص الامتحان':'التالي'}</button>`;
+}
+function testFinish(){
+  const total = testTotal() || 12;
+  const pct = Math.round(TQ.right/total*100);
+  const speakN = Object.keys(TQ.spoken).length;
+  const pass = pct>=70 && speakN>=TQ.speak.length;
+  const c=climbState();
+  c.tries[TQ.code]=(c.tries[TQ.code]||0)+1;
+  let unlockedNew=null;
+  if(pass){
+    const prev=c.pass[TQ.code];
+    c.pass[TQ.code]={pct:Math.max(pct, prev?prev.pct:0), at:Date.now()};
+    unlockedNew=unlockNext(TQ.code);
+    const i=LEVELS.findIndex(function(l){ return l.code===TQ.code; });
+    if(LEVELS[i+1]) S.cur=LEVELS[i+1].code;
+  }
+  save();
+  const st=document.getElementById('tstage');
+  const need = Math.max(0, Math.ceil(total*0.7)-TQ.right);
+  const failLine = pct<70
+    ? `محتاج ٧٠٪ في الاستماع والكتابة — ناقصك ${need} إجابة صح.`
+    : `الاستماع والكتابة تمام، بس محتاج تسمّع صوتك في ${TQ.speak.length-speakN} حاجة كلام كمان.`;
+  const resIco = pass ? ico('award',46) : (pct>=70 ? ico('speak',44) : ico('fire',44));
+  st.innerHTML = `<div class="score fade">
+    <div class="resico">${resIco}</div>
+    <div class="big" dir="ltr">${TQ.right} / ${total}</div>
+    <p style="margin:4px 0 0;color:var(--muted);font-size:13px">${pass
+      ? (unlockedNew? `عدّيت ${TQ.code} — وفتحت ${unlockedNew}. الدرجة اللي فوق مستنياك` : `عدّيت ${TQ.code} — مفيش درجة فوق، انت على السطوح`)
+      : (pct>=70? 'الاستماع والكتابة عدّوا، فاضل جزء الكلام' : 'معلش، الهولندي مش بيسيبك بالساهل')}</p>
+    <div class="tbreak">
+      <span>${ico('ear',14)} استماع</span><span>${ico('pen',14)} كتابة</span><span>${ico('speak',14)} كلام <b dir="ltr">${speakN}/${TQ.speak.length}</b></span>
+    </div>
+    <p style="font-size:12px;color:var(--muted);margin-top:6px">${pass? `أفضل نتيجة ليك في ${TQ.code}: ${c.pass[TQ.code].pct}٪` : failLine}</p>
+    <div style="display:flex;gap:8px;justify-content:center;margin-top:16px;flex-wrap:wrap">
+      ${pass?`<button class="btn btn-p" onclick="go('#/climb')">شوف السلّم</button>`:`<button class="btn btn-p" onclick="startTest('${TQ.code}')">عيد الامتحان</button>`}
+      <button class="btn btn-o" onclick="go('#/quiz/${firstChapter(TQ.code)}')">راجع الفصل</button>
+    </div>
+  </div>`;
+}
+
+function routeLevel(p){
+  const k=p[0];
+  if(k==='chapter'||k==='cards'||k==='quiz'||k==='listen'||k==='write'||k==='conv'){
+    const c=CHAPTER[p[1]]; return c? c.level : null;
+  }
+  if(k==='convs'||k==='grammar'||k==='ads'||k==='ad') return p[1]||curLevel();
+  if(k==='gram'){ const g=(DATA.grammar||[]).filter(function(x){ return x.id===p[1]; })[0]; return g? g.level : null; }
+  return null;
+}
+
 /* ---------- router ---------- */
 function go(h){ location.hash = h; }
 window.addEventListener('hashchange', render);
@@ -418,6 +855,9 @@ function render(){
   const p = parts(), app = document.getElementById('app');
   window.scrollTo({top:0});
   let navOn='home';
+  if(p[0]==='climb') navOn='climb';
+  const lk = routeLevel(p);
+  if(lk && !lvlOpen(lk)){ app.innerHTML = viewLocked(lk); renderNav(navOn); return; }
   if(p[0]==='chapter'||p[0]==='cards'||p[0]==='quiz') navOn='home';
   else if(p[0]==='search') navOn='search';
   else if(p[0]==='convs'||p[0]==='conv') navOn='convs';
@@ -444,6 +884,7 @@ function render(){
   else if(p[0]==='course') app.innerHTML = (p[1]==='day') ? viewCourseDay(+p[2]) : viewCourse();
   else if(p[0]==='certs') app.innerHTML = viewCerts();
   else if(p[0]==='cert') app.innerHTML = viewCert(p[1]||curLevel());
+  else if(p[0]==='climb') app.innerHTML = (p[1]==='test') ? viewClimbTest(p[2]||curLevel()) : viewClimb();
   else if(p[0]==='about') app.innerHTML = viewAbout();
   else app.innerHTML = viewHome();
   renderNav(navOn);
@@ -461,7 +902,7 @@ function render(){
 }
 function renderNav(on){
   const L=curLevel();
-  const items=[['home','#/','home','الرئيسية'],['search','#/search','search','بحث'],['convs','#/convs/'+L,'chat','محادثات'],['grammar','#/grammar/'+L,'book','قواعد'],['about','#/about','user','عن التطبيق']];
+  const items=[['home','#/','home','الرئيسية'],['climb','#/climb','stairs','سلّمك'],['search','#/search','search','بحث'],['convs','#/convs/'+L,'chat','محادثات'],['grammar','#/grammar/'+L,'book','قواعد'],['about','#/about','user','عنّا']];
   document.getElementById('nav').innerHTML = items.map(([k,h,e,t])=>`<a href="${h}" class="${on===k?'on':''}"><span class="i">${ico(e,20)}</span><span>${t}</span></a>`).join('');
 }
 
@@ -479,8 +920,18 @@ function viewHome(){
   const dash = 2*Math.PI*40, off = dash*(1-st.pct/100);
   const w = ALL[((new Date().getDate()+new Date().getMonth()*30)*7)%ALL.length];
   const chs = lvlChapters(L);
+  const cIdx=climbIdx(), cPassed=LEVELS.filter(function(x){ return lvlPassed(x.code); }).length;
+  const curCode = cIdx<LEVELS.length ? LEVELS[cIdx].code : LEVELS[LEVELS.length-1].code;
+  const climbStrip = `<a class="climbstrip" href="#/climb">
+    <span class="cstrip-toon">${climbToon()}</span>
+    <div class="cstrip-mid">
+      <b>${cIdx>=LEVELS.length?'وصلت للسطوح 🏆':'سلّمك: انت في '+curCode}</b>
+      <span>${cIdx>=LEVELS.length?'كل المستويات عدّت':'الدرجة اللي فوق مقفولة لحد ما تعدّي امتحان '+curCode}</span>
+      <div class="cstrip-steps">${LEVELS.map(function(l,i){ return `<i class="${lvlPassed(l.code)?'done':(i===cIdx?'now':'')}"></i>`; }).join('')}</div>
+    </div><span class="go-ico">‹</span></a>`;
   return `
-  <div class="lvlrow">${LEVELS.map(l=>`<button class="lvlbtn ${l.code===L?'on':''}" style="--lc:${l.color}" onclick="setLevel('${l.code}')">
+  ${climbStrip}
+  <div class="lvlrow">${LEVELS.map(l=>`<button class="lvlbtn ${l.code===L?'on':''} ${lvlOpen(l.code)?'':'locked'}" style="--lc:${l.color}" onclick="setLevel('${l.code}')">
       <b>${l.code}</b><span>${l.title.replace('المستوى ','')}</span></button>`).join('')}</div>
   <section class="hero fade">
     <div class="hero-top">
@@ -546,7 +997,7 @@ function viewHome(){
       </a>`}).join('')}
   </div>`;
 }
-function setLevel(code){ S.cur=code; save(); render(); window.scrollTo({top:0}); }
+function setLevel(code){ if(!lvlOpen(code)){ lockedNudge(code); return; } S.cur=code; save(); render(); window.scrollTo({top:0}); }
 
 /* ---------- chapter ---------- */
 function viewChapter(id){
@@ -1167,6 +1618,8 @@ const ICO = {
  fire:'<path d="M12 2s5 5.5 5 10a5 5 0 0 1-10 0c0-1.7.8-3.2 1.6-4.3.5 1.6 1.6 2.3 2.4 2.3 0-2.6-1-5.6 1-8z"/>',
  award:'<circle cx="12" cy="9" r="5"/><path d="m8.5 13.5-1.5 7 5-3 5 3-1.5-7"/>',
  play:'<path d="M7 4l13 8-13 8z"/>',
+  stairs:'<path d="M3 20h5v-4h4v-4h4V8h5"/>',
+  lock:'<rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/>',
 };
 function ico(name, size){
   const s = size||20;
@@ -1176,6 +1629,7 @@ function ico(name, size){
 /* ---------- boot ---------- */
 document.getElementById('btnAudioTest').innerHTML = ico('speak',18);
 document.getElementById('btnAudioTest').addEventListener('click', ()=>speak('Hallo, welkom bij de Nederlandse woorden.'));
+climbMigrate();
 updateStreak();
 render();
 if('serviceWorker' in navigator){ window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{})); }
