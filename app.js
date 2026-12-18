@@ -439,6 +439,7 @@ function climbState(){
   if(!Array.isArray(c.unlocked) || !c.unlocked.length) c.unlocked=['A1'];
   if(c.unlocked.indexOf('A1')<0) c.unlocked.unshift('A1');
   c.pass = c.pass||{}; c.tries = c.tries||{};
+<<<<<<< Updated upstream
   return c;
 }
 function climbMigrate(){
@@ -450,6 +451,15 @@ function climbMigrate(){
   });
   if(changed) save();
 }
+=======
+  // one rule: the only thing that opens a level is passing the previous level's test
+  const u=['A1'];
+  for(let i=1;i<LEVELS.length;i++){ if(c.pass[LEVELS[i-1].code]) u.push(LEVELS[i].code); }
+  c.unlocked=u;
+  return c;
+}
+function climbMigrate(){ climbState(); }
+>>>>>>> Stashed changes
 function lvlPassed(code){ return !!climbState().pass[code]; }
 function lvlOpen(code){
   if(code==='TOP') return lvlPassed(LEVELS[LEVELS.length-1].code);
@@ -512,6 +522,13 @@ function climbStepHtml(code, i, state){
   } else if(state==='done'){
     badge = `<span class="cbadge done">عدّيتها ✓</span>`;
     if(pass) foot = `<div class="cfoot"><span class="csub">نتيجتك ${pass.pct}٪ · تقدر تعيده في أي وقت</span><button class="cbtn-g" onclick="startTest('${code}')">عيد</button></div>`;
+<<<<<<< Updated upstream
+=======
+  } else if(state==='open'){
+    badge = `<span class="cbadge open">مفتوح</span>`;
+    foot = `<div class="cfoot"><span class="csub">الدرجة دي مفتوحة ليك — امتحنها وقت ما تحب</span>
+      <button class="cbtn-g" onclick="startTest('${code}')">امتحن</button></div>`;
+>>>>>>> Stashed changes
   } else {
     badge = `<span class="cbadge lock">${ico('lock',10)} مقفول</span>`;
   }
@@ -534,10 +551,19 @@ function viewClimb(){
   const idx = climbIdx();
   const allDone = idx>=LEVELS.length;
   const rows=[];
+<<<<<<< Updated upstream
   rows.push(climbStepHtml('TOP', LEVELS.length, allDone?'now':'locked'));
   for(let i=LEVELS.length-1;i>=0;i--){
     const code=LEVELS[i].code;
     rows.push(climbStepHtml(code, i, i<idx?'done':(i===idx?'now':'locked')));
+=======
+  const curCode = allDone ? null : LEVELS[idx].code;
+  rows.push(climbStepHtml('TOP', LEVELS.length, allDone?'now':'locked'));
+  for(let i=LEVELS.length-1;i>=0;i--){
+    const code=LEVELS[i].code;
+    const st = lvlPassed(code) ? 'done' : (code===curCode ? 'now' : (lvlOpen(code) ? 'open' : 'locked'));
+    rows.push(climbStepHtml(code, i, st));
+>>>>>>> Stashed changes
   }
   const cur = allDone ? null : LEVELS[idx];
   const passedN = LEVELS.filter(function(l){ return lvlPassed(l.code); }).length;
@@ -802,6 +828,7 @@ function testFinish(){
   const total = testTotal() || 12;
   const pct = Math.round(TQ.right/total*100);
   const speakN = Object.keys(TQ.spoken).length;
+<<<<<<< Updated upstream
   const pass = pct>=70 && speakN>=TQ.speak.length;
   const c=climbState();
   c.tries[TQ.code]=(c.tries[TQ.code]||0)+1;
@@ -837,6 +864,65 @@ function testFinish(){
   </div>`;
 }
 
+=======
+  const need = Math.max(0, Math.ceil(total*0.7)-TQ.right);
+  const speakLeft = TQ.speak.length-speakN;
+  const pass = pct>=70 && speakN>=TQ.speak.length;
+  const c=climbState();
+  c.tries[TQ.code]=(c.tries[TQ.code]||0)+1;
+  if(pass){
+    const prev=c.pass[TQ.code];
+    c.pass[TQ.code]={pct:Math.max(pct, prev?prev.pct:0), at:Date.now()};
+    const i=LEVELS.findIndex(function(l){ return l.code===TQ.code; });
+    if(LEVELS[i+1]) S.cur=LEVELS[i+1].code;
+  }
+  c.lastTry={code:TQ.code, pct:pct, right:TQ.right, total:total, speakN:speakN, need:need, speakLeft:speakLeft, pass:pass, at:Date.now()};
+  save();
+  TQ=null;
+  go('#/climb/result/'+c.lastTry.code);
+}
+function viewClimbResult(code){
+  climbMigrate();
+  const c=climbState();
+  const lt=c.lastTry||{};
+  const idx=climbIdx();
+  const curCode = idx<LEVELS.length ? LEVELS[idx].code : null;
+  const rows=[];
+  rows.push(climbStepHtml('TOP', LEVELS.length, idx>=LEVELS.length?'now':'locked'));
+  for(let i=LEVELS.length-1;i>=0;i--){
+    const cd=LEVELS[i].code;
+    const st = lvlPassed(cd) ? 'done' : (cd===curCode ? 'now' : (lvlOpen(cd) ? 'open' : 'locked'));
+    rows.push(climbStepHtml(cd, i, st));
+  }
+  const won = !!lt.pass;
+  const nextCode = LEVELS[LEVELS.findIndex(function(l){ return l.code===code; })+1];
+  const head = won
+    ? `<div class="rmom win">
+         <div class="rbig">${ico('award',40)}</div>
+         <h2>عدّيت ${code}!</h2>
+         <p>${nextCode? 'طلعت درجة — <b>'+nextCode.code+'</b> بقت مفتوحة ومستنياك. اللي فوقها لسه مقفول.' : 'وصلت لآخر درجة في السلّم.'}</p>
+         <div class="rscore" dir="ltr">${lt.right||0} / ${lt.total||12}</div>
+       </div>`
+    : `<div class="rmom lose">
+         <div class="rbig">${ico('fire',38)}</div>
+         <h2>لسه على درجة ${code}</h2>
+         <p>${(lt.need||0)>0
+            ? 'محتاج ٧٠٪ في الاستماع والكتابة — ناقصك '+lt.need+' إجابة صح.'
+            : 'الاستماع والكتابة تمام — محتاج تسمّع صوتك في '+lt.speakLeft+' حاجة كلام كمان.'}</p>
+         <div class="rscore" dir="ltr">${lt.right||0} / ${lt.total||12}</div>
+       </div>`;
+  return `<div class="rwrap fade">
+    ${head}
+    <div class="racts">
+      ${won
+        ? `<button class="btn btn-p" style="flex:1" onclick="go('#/climb')">يلا نكمّل</button>`
+        : `<button class="btn btn-p" style="flex:1" onclick="startTest('${code}')">عيد الامتحان</button>
+           <button class="btn btn-o" onclick="go('#/climb')">السلّم</button>`}
+    </div>
+    <div class="stairs climbmotion">${rows.join('')}</div>
+  </div>`;
+}
+>>>>>>> Stashed changes
 function routeLevel(p){
   const k=p[0];
   if(k==='chapter'||k==='cards'||k==='quiz'||k==='listen'||k==='write'||k==='conv'){
@@ -884,7 +970,12 @@ function render(){
   else if(p[0]==='course') app.innerHTML = (p[1]==='day') ? viewCourseDay(+p[2]) : viewCourse();
   else if(p[0]==='certs') app.innerHTML = viewCerts();
   else if(p[0]==='cert') app.innerHTML = viewCert(p[1]||curLevel());
+<<<<<<< Updated upstream
   else if(p[0]==='climb') app.innerHTML = (p[1]==='test') ? viewClimbTest(p[2]||curLevel()) : viewClimb();
+=======
+  else if(p[0]==='climb') app.innerHTML = (p[1]==='test') ? viewClimbTest(p[2]||curLevel())
+    : (p[1]==='result' ? viewClimbResult(p[2]||curLevel()) : viewClimb());
+>>>>>>> Stashed changes
   else if(p[0]==='about') app.innerHTML = viewAbout();
   else app.innerHTML = viewHome();
   renderNav(navOn);
