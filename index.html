@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>تعلم الهولندية — الموقع اتنقل</title>
+<style>
+  :root{color-scheme:dark}
+  *{box-sizing:border-box}
+  body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;
+       font-family:system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif;
+       background:radial-gradient(120% 90% at 50% 0%,#1B2530,#0C1116 70%);color:#EEF3F7;padding:24px}
+  .box{max-width:420px;width:100%;text-align:center;background:linear-gradient(170deg,#1E2A36,#121A22);
+       border:1px solid rgba(255,255,255,.08);border-radius:24px;padding:26px 22px;
+       box-shadow:0 20px 50px rgba(0,0,0,.45)}
+  .mark{width:56px;height:56px;border-radius:18px;margin:0 auto 14px;display:grid;place-items:center;
+        background:linear-gradient(180deg,#F0B45F,#C9822B);color:#20160A;font-weight:900;font-size:24px}
+  h1{font-size:20px;margin:0 0 8px}
+  p{font-size:13.5px;color:#9FB0BF;margin:0 0 16px;line-height:1.7}
+  a.btn{display:block;text-decoration:none;background:linear-gradient(180deg,#F0B45F,#D18F33);
+        color:#20160A;font-weight:800;font-size:15px;padding:14px;border-radius:16px}
+  a.link{color:#F0B45F;text-decoration:none;word-break:break-all}
+</style>
+</head>
+<body>
+  <div class="box">
+    <div class="mark">N</div>
+    <h1>التطبيق اتنقل لمكان جديد</h1>
+    <p>نفس التطبيق ونفس تقدمك محفوظ. هنوديك عليه لوحدينا، ولو مش راح اضغط الزرار.</p>
+    <a class="btn" id="go" href="https://mohamedgamalelmahdy.github.io/hollandi500-app/">افتح التطبيق</a>
+    <p style="margin-top:14px;font-size:12px">العنوان الجديد: <a class="link" href="https://mohamedgamalelmahdy.github.io/hollandi500-app/">mohamedgamalelmahdy.github.io/hollandi500-app</a></p>
+  </div>
+<script>
+  (function(){
+    var to = 'https://mohamedgamalelmahdy.github.io/hollandi500-app/' + (location.hash || '');
+    document.getElementById('go').setAttribute('href', to);
+    if ('serviceWorker' in navigator && navigator.serviceWorker.getRegistrations) {
+      navigator.serviceWorker.getRegistrations().then(function(rs){ rs.forEach(function(r){ r.unregister(); }); }).catch(function(){});
+    }
+    setTimeout(function(){ location.replace(to); }, 900);
+  })();
+</script>
+</body>
+</html>
